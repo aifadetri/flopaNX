@@ -87,7 +87,13 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 
 | 1 · FlipCTL Settings | 2 · flopaNX version picker |
 |:---:|:---:|
-| ![Selected Update Flipper OS row in build 24](media/settings24.png) | ![Signed GitHub catalog](media/updates08.png) |
+| ![Selected Update Flipper OS row in build 24](media/settings24.png) | ![Signed GitHub catalog](media/updates09.png) |
+
+| Updating from 0.8 | Reading GitHub release notes |
+|:---:|:---:|
+| ![0.8 sees 0.9 on GitHub](media/livefeed09.png) | ![Release notes on the console](media/detail09.png) |
+
+If a new version or its notes are missing just after publication, wait a minute and press **Y** to refresh.
 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
@@ -115,7 +121,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Testing** · An ARM64 snapshot fetched the official app catalog and GitHub release notes. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. Physical testing of 0.9 is pending.
+**Testing** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. Physical testing of 0.9 is pending.
 
 ## Under the hood
 
