@@ -14,15 +14,30 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.8 · FlipCTL 24 and the animated aquarium](https://github.com/aifadetri/flopaNX/releases/tag/v0.8)
+## [0.9 · Pixel controls and release notes](https://github.com/aifadetri/flopaNX/releases/tag/v0.9)
 
-| Animated Desktop profile | Aquarium |
+| Quick controls | App cartridges |
 |:---:|:---:|
-| ![FlipCTL 24 home screen](media/desktop24.png) | ![Aquarium on flopaNX](media/aquarium08.png) |
+| ![Quick controls](media/quick09.png) | ![Official catalog](media/catalog09.png) |
+| **Wi-Fi** | **Terminal** |
+| ![Wi-Fi scan](media/wifi09.png) | ![Terminal keyboard](media/terminal09.png) |
+| **More controls** | **Install or roll back** |
+| ![More controls](media/more09.png) | ![Confirmation](media/install09.png) |
 
-**Already running 0.7?** Connect to Wi-Fi, save your work and choose **+ → Updates → 0.8**. Press **A** twice. Keep Wi-Fi connected for the first 6.24 MB download. The interface restarts while Linux keeps running.
+**Already running 0.7 or 0.8?** Connect to Wi-Fi, save your work and choose **+ → Updates → 0.9**. Press **A** to review and **A** again to install. Terminal and desktop windows may close. The interface restarts while Linux keeps running. Leave Wi-Fi connected for the additional 6.24 MB download if FlipCTL 24 is not cached.
 
-Use **+ → Aquarium** to swim with the D-pad. Press A or B to return. The scene also plays after one idle minute on the animated computer screen. Toggle it with **+ → Idle**. [How the animation works and asset credits](motion/).
+### Controls in 0.9
+
+| Screen | What to press |
+|---|---|
+| Quick controls | **+** opens the menu. Use the D-pad and **A** or tap a tile. **X** opens the second page with Desktop, Flipper view, LCD tone, Idle, Switch app and extra buttons. |
+| Wi-Fi | **Y** scans again. Select a network and press **A**. Enter the password on the touchscreen. |
+| Catalog | **Left / Right** select a cartridge. **A** installs or runs. **X** switches between Browse and Installed. |
+| Terminal | **Y** hides or shows the keyboard. **+** returns to the panel. Tap Ctrl or Alt and then a key for a shortcut. |
+| Updates | **X** reads the release notes. The D-pad changes pages. **B** returns without installing. |
+| Aquarium | Hold left or right to swim. Press **A** or **B** to return. **X → Idle** in quick controls toggles automatic playback. |
+
+FlipCTL 24, the aquarium and Linux desktop are the same as in 0.8. See [the motion adapters](motion/), [art and font credits](pixels/) and [verification guide](VERIFY.md).
 
 ## Install flopaNX
 
@@ -30,9 +45,9 @@ Use **+ → Aquarium** to swim with the D-pad. Press A or B to return. The scene
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.8** |
+| Already on 0.7 or later | **+ → Updates → 0.9** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.8 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.9 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -57,7 +72,7 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 
 | Handheld controls | Linux desktop |
 |:---:|:---:|
-| ![Quick controls](media/controls08.png) | ![Desktop with pixel sunset](media/desktop.png) |
+| ![Quick controls](media/more09.png) | ![Desktop with pixel sunset](media/desktop.png) |
 | **Edit a Python app** | **Run it in FlipCTL** |
 | ![Python editor](media/editor.png) | ![Counter app running in FlipCTL](media/demo.png) |
 
@@ -77,10 +92,11 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Nine compatible frontend versions</strong> · 0.1 to 0.8</summary>
+<summary><strong>Ten compatible frontend versions</strong> · 0.1 to 0.9</summary>
 
 | Version | Interface |
 |---|---|
+| 0.9 | Pixel menus, terminal keyboard and release notes |
 | 0.8 | FlipCTL 24, animated aquarium and idle controls |
 | 0.7 | GitHub updates and version selector |
 | 0.6 | Desktop editor and Python apps |
@@ -99,11 +115,11 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Tested with the public feed** · On an ARM64 snapshot of the 0.7 image, the original picker downloaded 0.8 from GitHub and the new panel fetched and verified FlipCTL 24. We also tested the desktop, a Python app and an offline 0.8 → 0.7 → 0.8 round trip. Physical testing of 0.8 is pending.
+**Testing** · An ARM64 snapshot fetched the official app catalog and GitHub release notes. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. Physical testing of 0.9 is pending.
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.8 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.9 panel, desktop, terminal, editor and sample Python app.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
 - [Report an issue](https://github.com/aifadetri/flopaNX/issues) with your version, the steps you took and what appeared on screen. Remove private details from screenshots.

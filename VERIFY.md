@@ -31,3 +31,9 @@ Each .nx file begins with a 64-byte signature over the remaining zlib-compressed
 ## FlipCTL 24
 
 The [0.8 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.8) has its own signed checksum list. Verify its files in a separate directory with the commands above. On first launch the signed panel checks the compressed download, verifies the original executable against the SHA-256 in [engine.py](motion/engine.py) and installs it under the desktop user's data directory. Later starts check the cached binary before launch. The adapters and scene assets are included in the signed panel itself. See [build details and licenses](motion/).
+
+## Pixel interface and release notes
+
+Verify the [0.9 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.9) in a separate directory using the same public key and OpenSSL commands above. The new signed catalog retains previous versions and their original checksums. The 0.9 panel includes its own artwork, update picker and cached release note reader. It reuses the 0.8 FlipCTL 24 download if needed.
+
+Release descriptions are untrusted plain text obtained independently of the signed catalog. Only a matching version tag is shown. Images and embedded links are skipped. The cache file is ~/.local/share/flopanx-updates/release-notes.json. A missing or unavailable GitHub API does not prevent verified local installs. Early builds without a matching release have local descriptions.

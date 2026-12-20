@@ -112,7 +112,8 @@ mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',1
          544:'up',545:'down',546:'left',547:'right'}
 keyboard={67:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
-import cairo, math
+# @pixels
+import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
 pref=Path.home()/'.flopa-device'
@@ -132,11 +133,11 @@ note=''
 ssid=''
 password=''
 visible=shift=symbols=False
-orange=0xff881c
-paper=0xfff8e9
+orange=skin.amber
+paper=skin.paper
 mute=0xbaa995
 slate=0x312c29
-ink=0x171513
+ink=skin.ink
 bg=cairo.ImageSurface(cairo.FORMAT_ARGB32,1280,720)
 ctx=cairo.Context(bg)
 layer=check(op('CreateTexture',P,P,I,I,I,I)(ren,0x16362004,1,1280,720))
@@ -146,22 +147,9 @@ screen=(I*4)(432,215,373,212)
 def color(v):
     ctx.set_source_rgb((v>>16)/255,(v>>8&255)/255,(v&255)/255)
 def box(x,y,w,h,fill,r=16):
-    color(fill)
-    ctx.new_path()
-    for i,(cx,cy) in enumerate(((x+w-r,y+r),(x+w-r,y+h-r),(x+r,y+h-r),(x+r,y+r))):
-        ctx.arc(cx,cy,r,(i-1)*math.pi/2,i*math.pi/2)
-    ctx.close_path()
-    ctx.fill()
+    skin.rect(ctx,x,y,w,h,fill,min(12,r))
 def text(x,y,value,size=26,fill=paper,maxw=1180,center=False,bold=True):
-    ctx.select_font_face('DejaVu Sans',0,int(bold))
-    ctx.set_font_size(size)
-    color(fill)
-    value=str(value).replace(chr(0),'')
-    if ctx.text_extents(value)[4]>maxw:
-        while value and ctx.text_extents(value+'…')[4]>maxw:value=value[:-1]
-        value+='…'
-    ctx.move_to(x-(ctx.text_extents(value)[4]/2 if center else 0),y+size*.35)
-    ctx.show_text(value)
+    skin.label(ctx,x,y,value,round(size*1.41),fill,maxw,center,bold)
 def hit(key,x,y,w,h):targets.append((key,x,y,w,h))
 def btn(key,title,x,y,w,h,hot=False,size=25):
     box(x,y,w,h,orange if hot else slate)
@@ -183,7 +171,7 @@ def drawcase():
     ctx.set_source_surface(photo,0,0)
     ctx.paint()
     ctx.restore()
-    text(42,47,'flopaNX  /  0.8',21,orange)
+    text(42,47,'flopaNX  /  0.9',21,orange)
     text(1150,47,battery(),23,paper,105,True)
     btn('wifi','WI-FI',36,626,180,69,False,24)
     btn('apps','CATALOG',232,626,215,69,False,24)
@@ -192,50 +180,170 @@ def drawcase():
     hit('case',*screen)
     for k,x,y,w,h in areas:
         hit(k,x*1280-2,22+y*675-4,w*1280+4,h*675+8)
+quick=[('wifi','Wi-Fi'),('apps','Catalog'),('shell','Terminal'),('ota','Updates'),('ocean','Aquarium'),('off','Power')]
+extra=[('desktop','Desktop'),('case','Flipper view'),('tone','LCD tone'),('ambient','Idle'),('pad:appsw','Switch app'),('remote','Controls')]
+# Draw one pictogram per action. The button foreground inverts with focus.
+icons=[
+ ('00011111000','01111111110','11000000011','00011111000','01111111110','01000000010','00001110000','00010001000','00000000000','00000100000'),
+ ('00011111000','01100100110','10001000001','11100100111','10011111001','10000100001','10000100001','10000100001','01100100110','00011111000'),
+ ('10000000000','11000000000','01100000000','00110000000','00011000000','00110000000','01100000000','11000000000','10000000000','00000111111'),
+ ('00000100000','00000100000','00000100000','00100100100','00010101000','00001110000','00000100000','10000000001','10000000001','01111111110'),
+ ('00001000000','00011110000','00100001001','01000000101','10010000011','10000000011','01000000101','00100001001','00011110000','00001000000'),
+ ('00000100000','00100100100','01000100010','10000100001','10000100001','10000000001','10000000001','01000000010','00100000100','00011111000')]
+cursor=0
+more=False
+chosen=0
+def px(*args):skin.label(ctx,*args)
+def block(*args):skin.rect(ctx,*args)
+def footer(items,light=False):
+    bg,fg=(orange,ink) if light else (ink,paper)
+    block(0,612,1280,108,bg)
+    block(25,615,1230,4,ink if light else orange)
+    for k,x,w,key,title in items:
+        block(x,644,50,48,ink if light else orange,10)
+        px(x+25,667,key,38,orange if light else ink,48,True)
+        px(x+64,667,title,37,fg,w-68)
+        hit(k,x-8,625,w,91)
+
 def controls():
-    top('flopaNX   /   0.8     ·     FlipCTL '+('24' if port==8898 else '862  (fallback)'))
-    for k,title,x,y in [('up','▲',166,127),('left','◀',36,241),('ok','OK',166,241),('right','▶',296,241),('down','▼',166,355)]:
-        btn(k,title,x,y,120,104,k=='ok',31)
-    for i,(k,title) in enumerate([('wifi','WI-FI'),('apps','CATALOG'),('case','FULL LCD' if case else 'FLIPPER VIEW'),('tone','LCD TONE'),('back','BACK'),('appsw','SWITCH APP')]):
-        btn(k,title,462+(i%3)*264,127+i//3*114,250,101,i<3,24)
-    btn('shell','>_  TERMINAL',462,355,250,104,True,23)
-    btn('desktop','DESKTOP',726,355,250,104,True,23)
-    btn('off','TAP AGAIN' if confirm else 'SHUT DOWN',990,355,250,104,bool(confirm),23)
-    btn('ocean','AQUARIUM',462,470,250,67,False,22)
-    btn('ambient','IDLE   '+('ON' if ambient else 'OFF'),726,470,250,67,ambient,22)
-    btn('ota','UPDATES',990,470,250,67,False,22)
-    text(39,516,'FLIPPER BUTTONS',19,mute)
-    for i,k in enumerate(['esc','view','power','edit','run']):
-        btn(k,k.upper(),36+244*i,550,231,124)
+    block(0,0,1280,720,0xff9003)
+    block(0,0,1280,77,0)
+    skin.art(ctx,'quick',(26,7,125,80),20,6,102,65)
+    px(133,37,'flopaNX',54,orange)
+    px(390,38,'0.9   /   FlipCTL '+('24' if port==8898 else '862 fallback'),33,orange)
+    skin.battery(ctx,battery())
+    skin.art(ctx,'quick',(0,99,557,720),0,78,423,532)
+    for i,(k,title) in enumerate(extra if more else quick):
+        x,y=472+(i%2)*396,115+(i//2)*162
+        on=i==cursor
+        fg=orange if on else ink
+        block(x,y,367,139,ink,18)
+        if not on:block(x+5,y+5,357,129,orange,14)
+        if on:
+            for j in range(7):
+                block(x-27,y+45+j*7,(4-abs(j-3))*5,7,ink)
+        if not more:
+            for r,line in enumerate(icons[i]):
+                for col,v in enumerate(line):
+                    if v=='1':block(x+26+col*6,y+40+6*r,6,6,fg)
+        if k=='off' and confirm:title='Confirm?'
+        if k=='ambient':title+='  '+('ON' if ambient else 'OFF')
+        if k=='case' and case:title='Full LCD'
+        px(x+(184 if more else 222),y+68,title,51,fg,320 if more else 246,True)
+        hit(k,x,y,367,139)
+    footer([('more',34,420,'X','Quick controls' if more else 'More controls'),('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
+
+def remote_controls():
+    top('Flipper buttons')
+    for k,x,y in [('up',178,115),('left',41,236),('ok',178,236),('right',315,236),('down',178,357)]:
+        btn('pad:'+k,k.upper(),x,y,128,112,k=='ok',26)
+    for i,k in enumerate(['esc','view','power','edit','run','ptt','appsw','back']):
+        btn('pad:'+k,k.upper(),510+i%3*242,115+i//3*121,226,112,False,26)
+    btn('close','BACK TO MENU',41,545,1196,108,True,28)
+
+def list_data():
+    return net if page=='wifi' else installed if page=='installed' else catalog
+
+def wheel():
+    return 4 if page=='wifi' else 3
+
 def listing():
+    global chosen,index
+    data=list_data()
+    chosen=max(0,min(chosen,len(data)-1))
+    count=wheel()
+    index=chosen//count*count
     wireless=page=='wifi'
-    data=net if wireless else (installed if page=='installed' else catalog)
-    top('WI-FI' if wireless else 'APPS   /   '+('INSTALLED' if page=='installed' else 'CATALOG'))
-    btn('refresh','RESCAN' if wireless else 'REFRESH',802,21,165,65,False,21)
-    text(42,124,note or ('Choose a network' if wireless else 'Official FlipCTL catalog'),25,orange if busy else mute,1190,False,False)
+    if wireless:
+        skin.art(ctx,'wifi',(954,100,718,698),717,92,563,517)
+        px(33,46,'flopaNX   /   Wi-Fi',55,orange)
+        skin.battery(ctx,battery())
+        for j,(active,signal,name,sec) in enumerate(data[index:index+4]):
+            y=107+110*j
+            on=index+j==chosen
+            fg=ink if on else paper
+            if on:block(23,y,684,98,orange,13)
+            for i in range(4):
+                h=11+10*i
+                block(46+i*17,y+69-h,13,h,fg)
+                if int(signal)<=i*25:block(49+i*17,y+72-h,7,h-6,orange if on else ink)
+            px(137,y+47,name,45,fg,317 if active else 430)
+            if active:px(460,y+47,'Connected',30,fg,156)
+            if sec and sec not in ('--','OPEN'):
+                block(647,y+25,22,22,fg,6)
+                block(652,y+30,12,16,orange if on else ink,4)
+                block(640,y+41,36,29,fg,4)
+                block(655,y+49,6,13,orange if on else ink)
+            hit('row'+str(index+j),23,y,684,98)
+        if not data:
+            px(38,269,'Scanning...' if busy else 'No networks found',47,paper,620)
+            px(38,333,'Searching nearby Wi-Fi networks' if busy else 'Press Y to scan again',31,mute,620)
+        px(35,573,note or 'Select a network',29,orange,535)
+        px(588,573,str(chosen+1 if data else 0)+' / '+str(len(data)),29,mute,124)
+        # Both left/right and the two touch areas step through lists.
+        hit('prev',716,100,273,410)
+        hit('next',990,100,290,410)
+        if len(data)>4:
+            btn('prev','<',737,516,76,71)
+            btn('next','>',1184,516,76,71)
+        footer([('ok',33,335,'A','Connect'),('refresh',498,364,'Y','Rescan'),('back',1024,236,'B','Back')])
+    else:
+        block(0,0,1280,78,orange)
+        px(33,39,'flopaNX   /   App catalog',54,ink)
+        skin.battery(ctx,battery(),fg=ink)
+        for i,(k,title) in enumerate([('apps','Browse'),('installed','Installed')]):
+            x=36+i*216
+            px(x,125,title,40,orange if page==k else paper)
+            if page==k:block(x,159,165,6,orange)
+            hit(k,x,85,200,90)
+        btn('refresh','Refresh',1017,92,218,72,False,24)
+        for j,item in enumerate(data[index:index+3]):
+            cartridge(j,item,index+j==chosen)
+            hit('card'+str(index+j),30+j*412,173,388,371)
+        if not data:
+            px(640,342,'Loading catalog...' if busy else ('No installed apps' if page=='installed' else 'Catalog unavailable'),52,orange,1140,True)
+        if note:px(38,574,note,29,paper,1180)
+        elif data:
+            item=data[chosen]
+            px(38,574,item['name']+'   /   '+str(item.get('size',''))+'    '+str(item.get('folder') or item.get('location') or ''),31,paper,1010)
+        px(1115,574,str(chosen+1 if data else 0)+' / '+str(len(data)),29,mute,138)
+        action='Run' if page=='installed' else ('Installed' if data and data[chosen].get('installed') else 'Install')
+        footer([('ok',30,264,'A',action),('run',319,318,'X','Browse' if page=='installed' else 'Installed'),('prev',654,148,'<','Prev'),('next',813,157,'>','Next'),('back',1030,210,'B','Back')])
     if busy:
-        box(36,147,1208,5,slate,2)
-        box(36+int(1030*(1-math.cos(now()*3))*.5),147,178,5,orange,2)
-    for j,item in enumerate(data[index:index+5]):
-        y=168+j*86
-        if wireless:
-            active,signal,name,sec=item
-            detail=str(signal)+'%     '+(sec or 'OPEN')
-            action='ONLINE' if active else 'JOIN'
-        else:
-            name=item['name']
-            detail=(item.get('folder') or item.get('location') or '')+'    '+item.get('size','')
-            action='RUN' if page=='installed' else ('INSTALLED' if item.get('installed') else 'INSTALL')
-        box(36,y,1208,76,slate)
-        text(60,y+38,name,26,paper,560)
-        text(652,y+38,detail,21,mute,364,False,False)
-        text(1130,y+38,action,23,orange,208,True)
-        hit('row'+str(index+j),36,y,1208,76)
-    btn('prev','◀',36,618,104,75)
-    text(220,656,str(index//5+1)+' / '+str(max(1,(len(data)+4)//5)),24,paper,150,True)
-    btn('next','▶',302,618,104,75)
-    if not wireless:btn('installed' if page=='apps' else 'apps','INSTALLED' if page=='apps' else 'CATALOG',687,618,254,75)
-    btn('apps' if wireless else 'wifi','CATALOG' if wireless else 'WI-FI',960,618,284,75,True)
+        block(28,597,1214,6,skin.brown)
+        block(28+int(1036*(1-math.cos(now()*3))*.5),597,178,6,orange)
+
+def cartridge(j,item,selected):
+    x=49+412*j
+    fg=ink if selected else paper
+    shell=orange if selected else 0x463930
+    block(x,194,351,329,shell,26)
+    block(x+68,200,215,10,ink,6)
+    for i in range(3):
+        for dx in (0,335):block(x+dx,242+i*23,16,10,ink)
+    block(x+27,222,297,179,ink,10)
+    name=item['name']
+    key=name.lower().replace('-','')
+    src=None
+    if 'wifi' in key:src=(106,352,390,248)
+    elif 'ping' in key:src=(649,351,369,247)
+    elif 'browser' in key:src=(1161,351,388,247)
+    if src:skin.art(ctx,'apps',src,x+33,228,285,167)
+    else:
+        # A deterministic monogram for apps without a custom cover.
+        for u,v in [(69,274),(260,330),(93,353),(244,261)]:
+            block(x+u,v-7,5,19,shell)
+            block(x+u-7,v,19,5,shell)
+        px(x+175,305,''.join(a[:1].upper() for a in name.split()[:2]) or '?',110,orange,145,True)
+    px(x+175,444,name,43,fg,320,True)
+    block(x+66,489,219,35,ink,6)
+    for n in range(10):block(x+77+20*n,496,13,25,paper)
+    if selected:
+        for xx,dx in [(x-14,1),(x+357,-1)]:
+            for yy,dy in [(180,1),(529,-1)]:
+                block(xx if dx>0 else xx-26,yy,34,8,paper)
+                block(xx,yy if dy>0 else yy-26,8,34,paper)
+
 def passkeys():
     top('JOIN   /   '+ssid)
     box(36,103,986,80,slate)
@@ -256,6 +364,7 @@ def refresh_layer():
     color(ink)
     ctx.paint()
     if page=='menu':controls()
+    elif page=='remote':remote_controls()
     elif page=='pass':passkeys()
     elif page!='live':listing()
     elif case:drawcase()
@@ -311,7 +420,7 @@ def remote(url,body=None):
         res=c.getresponse()
         return json.loads(res.read())
     finally:c.close()
-def worker(kind,param):
+def worker(kind,param,ticket):
     try:
         if kind=='scan':result=wifi.networks()
         elif kind=='connect':
@@ -321,23 +430,28 @@ def worker(kind,param):
             result=remote(kind,param)
             if not result.get('ok'):raise wifi.Problem(result.get('said','Request failed.'))
         else:result=remote('list')
-        jobs.put((kind,result,None))
-    except wifi.Problem as e:jobs.put((kind,None,str(e)))
+        jobs.put((ticket,kind,result,None))
+    except wifi.Problem as e:jobs.put((ticket,kind,None,str(e)))
     except Exception as e:
         print(kind,type(e).__name__,flush=True)
-        jobs.put((kind,None,'Request timed out. Check Wi-Fi and try again.'))
+        jobs.put((ticket,kind,None,'Request timed out. Check Wi-Fi and try again.'))
     finally:wake()
 last_list=-100
+request_id=0
+working=''
 def start(kind,status,param=None):
-    global note,busy,work_page
+    global note,busy,work_page,request_id,working
     if busy:return
+    request_id+=1
+    working=kind
     work_page=page;busy=True
     note=status
-    threading.Thread(target=worker,args=(kind,param),daemon=True).start()
+    threading.Thread(target=worker,args=(kind,param,request_id),daemon=True).start()
 def results():
     global dirty,busy,note,net,installed,catalog,page,index,last_list
-    try:kind,data,failure=jobs.get_nowait()
+    try:ticket,kind,data,failure=jobs.get_nowait()
     except queue.Empty:return
+    if ticket!=request_id:return
     dirty=True
     busy=False
     if failure:note=failure;return
@@ -354,12 +468,15 @@ def results():
             if item['path']==install_path:item['installed']=True
         note=data.get('said','Installed. Open INSTALLED to run.')
     else:
-        catalog=data.get('offered',[])
+        # Keep the three illustrated tools together if they are available.
+        first={'wi-fi scanner':0,'ping':1,'ping test':1,'browser':2}
+        catalog=sorted(data.get('offered',[]),key=lambda obj:first.get(obj['name'].lower(),3))
         installed=data.get('installed',[])
         if not data.get('error'):last_list=now()
         note='Catalog unavailable. Check Wi-Fi and the system clock.' if data.get('error') else ''
 def listing_open(name,force=False):
-    global page,index,net,note
+    global page,index,net,note,chosen
+    chosen=0
     page=name
     index=0
     if busy:return
@@ -411,7 +528,6 @@ def term_state():
             dirty=True
 # The remote stream has no screen identifier. Match only the labels on the
 # 862 home page or its selected bold first row, never a generic Run button.
-import zlib
 def desktop_target(key):
     if not ready:return False
     if port==8898:
@@ -503,6 +619,11 @@ def desktop_input(fd,kind,c,v):
         if v:mouse.keys.add(c)
         else:mouse.keys.discard(c)
 
+def show_updates(g):
+    # @picker
+    import nxui
+    return nxui.show(g)
+
 def nx_target():
     import zlib
     def crc(x,y,w,h):
@@ -516,9 +637,70 @@ def nx_target():
         crc(24,y,106,14)==0xfb43d8b6 for y in range(31,130,21))
 
 def event(k,d):
-    global dirty,ambient,aquarium,startup,page,last_action
+    global dirty,ambient,aquarium,startup,page,last_action,confirm
     if not k:return
     last_action=now()
+    global cursor,more,chosen,busy,request_id
+    if d and not on_desk and not term_visible and not aquarium:
+        if page=='menu':
+            dirty=True
+            if k in ('left','right','up','down'):
+                cursor=(cursor+{'up':-2,'down':2,'left':-1,'right':1}[k])%6
+                confirm=0
+                return
+            if k in ('more','run'):
+                more=not more
+                cursor=confirm=0
+                return
+            if k=='back' and more:
+                more=False
+                cursor=0
+                return
+            if k=='back':k='close'
+            if k=='ok':k=(extra if more else quick)[cursor][0]
+            if k=='remote':
+                page='remote'
+                return
+        elif page=='remote':
+            if k in ('close','back','menu'):
+                page='menu'
+                dirty=True
+                return
+            if not k.startswith('pad:'):k='pad:'+k
+        elif page in ('wifi','apps','installed'):
+            dirty=True
+            if k in ('back','menu','close','esc'):
+                # Ignore a late read response. Connections and installs stay active.
+                if busy and working in ('list','scan'):
+                    request_id+=1
+                    busy=False
+                page='menu'
+                return
+            if busy:return
+            data=list_data()
+            if k in ('left','right','up','down','prev','next'):
+                dx=wheel() if page=='wifi' else 1
+                dy=1 if page=='wifi' else wheel()
+                step={'up':-dy,'down':dy,'left':-dx,'right':dx,'prev':-wheel(),'next':wheel()}[k]
+                chosen=max(0,min(len(data)-1,chosen+step))
+                return
+            if k.startswith('card'):
+                i=int(k[4:])
+                if i!=chosen:chosen=i;return
+                k='ok'
+            if k=='ok':
+                if not data:return
+                k='row'+str(chosen)
+            if k=='run' and page!='wifi':k='apps' if page=='installed' else 'installed'
+            if k=='view':k='refresh'
+        if k.startswith('pad:'):
+            if ready:
+                keys.put((k[4:],True))
+                keys.put((k[4:],False))
+            return
+        if k=='menu' and page=='live':
+            cursor=0
+            more=False
     if aquarium:
         if startup and not engine_done:
             if d and k=='back':abandon.set()
@@ -530,7 +712,10 @@ def event(k,d):
         if d:
             aquarium=startup=False
             dirty=True
-            if k=='menu':original_event(k,True)
+            if k=='menu':
+                more=False
+                cursor=0
+                original_event(k,True)
         return
     if d and k=='ambient':
         ambient=not ambient
@@ -548,8 +733,7 @@ def event(k,d):
         k=='ota' or (k=='ok' and live and nx_target())):
         for key in list(held): original_event(key,False)
         try:
-            import nxui
-            if nxui.show(globals()):os._exit(71)
+            if show_updates(globals()):os._exit(71)
         except Exception:
             import traceback
             traceback.print_exc()
@@ -558,7 +742,7 @@ def event(k,d):
     original_event(k,d)
 
 def original_event(k,d):
-    global dirty,lut,tint,confirm,case,page,note,password,visible,shift,symbols,index
+    global dirty,lut,tint,confirm,case,page,note,password,visible,shift,symbols
     if not k or on_desk:return
     if not d:
         if k in held: keys.put((k,False));held.discard(k)
@@ -609,10 +793,9 @@ def original_event(k,d):
         if k=='back':page='menu';return
         if busy:return
         if k=='refresh':listing_open(page,True);return
-        if k.startswith('row'):select_row(int(k[3:]));return
-        if k in ('left','prev'):index=max(0,index-5);return
-        if k in ('right','next'):
-            if index+5<len(net if page=='wifi' else installed if page=='installed' else catalog):index+=5
+        if k.startswith('row'):
+            i=int(k[3:])
+            if 0<=i<len(list_data()):select_row(i)
             return
         if k not in ('wifi','apps','installed'):return
     if k in ('wifi','apps','installed'):
@@ -724,7 +907,7 @@ while True:
             # The LCD must receive the matching release before switching X11
             # windows. Otherwise SDL retains a pressed mouse button and eats
             # the first tap on returning from the desktop.
-            if pointer=='desktop' or (pointer=='run' and page in ('menu','live') and not term_visible and desktop_target('run')):
+            if pointer=='desktop' or (pointer=='run' and page=='live' and not term_visible and desktop_target('run')):
                 pointer='desktop'
             else:event(pointer,True)
         if typ==0x402:

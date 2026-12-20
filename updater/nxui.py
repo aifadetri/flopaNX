@@ -1,10 +1,105 @@
 """Embedded release browser. The panel retains its window, stream, and input devices."""
-import cairo, ctypes as C, math, os, queue, struct, threading, time
-from pathlib import Path
+import cairo, ctypes as C, os, queue, struct, threading, time
 import nx
 
 orange,paper,mute,slate,ink=0xff881c,0xfff8e9,0xc3b5a5,0x332e2b,0x171513
+import html, json, re, urllib.request, unicodedata
+
+# These versions were published together under v0.7. Never assign them the
+# installation instructions from the enclosing release.
+HISTORY={
+    '0.1':'The original full-screen panel. Use the directional pad, A and B to navigate FlipCTL.',
+    '0.2':'Adds the device view, Wi-Fi setup and the application catalog to the original panel.',
+    '0.3':'Adds a terminal and a controls menu alongside the full-screen display.',
+    '0.3.1':'A maintenance update for the 0.3 terminal and controls. Introduces the flopaNX name.',
+    '0.4':'Improves panel responsiveness and terminal input. Includes the existing device view and Wi-Fi controls.',
+    '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
+    '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
+    '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.9':'Pixel quick controls, Wi-Fi lighthouse, cartridge catalog, terminal keyboard and detailed GitHub release notes.',
+    '0.8':'Adds FlipCTL 24 and the animated aquarium. Keep Wi-Fi connected for the first 6.24 MB download.',
+}
+NOTES_URL='https://api.github.com/repos/aifadetri/flopaNX/releases?per_page=30'
+NOTES_LIMIT=2*1024*1024
+
+def readable(body):
+    # Plain text only. Never follow links, fetch external images or execute Markdown.
+    body=html.unescape(body[:32000])
+    body=re.sub(r'!\[[^\]\n]*\]\([^\n)]*\)','',body)
+    body=re.sub(r'\[([^\]\n]+)\]\([^\n)]*\)',r'\1',body)
+    body=re.sub(r'<!--.*?-->|<[^<>\n]*>','',body,flags=re.S)
+    body=re.sub(r'https?://\S+','',body)
+    lines=[]
+    for line in body.splitlines():
+        line=''.join(c for c in line if not unicodedata.category(c).startswith('C'))
+        line=re.sub(r'^\s*#{1,6}\s+','',line)
+        line=re.sub(r'^\s*[-*+]\s+','• ',line)
+        line=' '.join(line.replace('**','').replace('`','').split())
+        if line:lines.append(line)
+    return '\n'.join(lines)
+
+def parse_releases(payload):
+    rows=json.loads(payload)
+    if not isinstance(rows,list):raise ValueError('GitHub releases unavailable')
+    notes={}
+    for item in rows:
+        if not isinstance(item,dict) or item.get('draft'):continue
+        tag=item.get('tag_name','')
+        if not isinstance(tag,str) or not re.fullmatch(r'v\d{1,4}(?:\.\d{1,4}){1,2}',tag):continue
+        body=item.get('body')
+        if not isinstance(body,str):continue
+        clean=readable(body)
+        if not clean:continue
+        date=str(item.get('published_at',''))[:10]
+        notes[tag[1:]]={'body':clean,'date':date if re.fullmatch(r'\d{4}-\d\d-\d\d',date) else ''}
+    return notes
+
+def load_notes():
+    try:
+        path=nx.CACHE/'release-notes.json'
+        if path.stat().st_size>NOTES_LIMIT:return {}
+        data=json.loads(path.read_bytes())
+        return {v:item for v,item in data.items() if isinstance(item,dict)
+                and isinstance(item.get('body'),str) and 0<len(item['body'])<=32000
+                and isinstance(item.get('date'),str) and len(item['date'])<=10}
+    except (OSError,ValueError,TypeError,AttributeError):return {}
+
+def fetch_notes():
+    req=urllib.request.Request(NOTES_URL,headers={'User-Agent':'flopaNX-Notes/1','Accept':'application/vnd.github+json'})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        payload=response.read(NOTES_LIMIT+1)
+        if len(payload)>NOTES_LIMIT:raise ValueError('Oversized notes')
+    fresh=parse_releases(payload)
+    data={**load_notes(),**fresh}
+    packed=json.dumps(data,ensure_ascii=False).encode()
+    if fresh and len(packed)<=NOTES_LIMIT:
+        try:nx.atomic(nx.CACHE/'release-notes.json',packed)
+        except OSError:pass
+    return fresh
+
+def wrap_notes(body,measure,width):
+    result=[]
+    for paragraph in body.splitlines():
+        line=''
+        for word in paragraph.split():
+            if line and measure(line+' '+word)>width:
+                result.append(line)
+                line=''
+            while len(word)>1 and (len(word)>128 or measure(word)>width):
+                lo,hi=1,min(len(word),128)
+                while lo+1<hi:
+                    mid=(lo+hi)//2
+                    if measure(word[:mid])<=width:lo=mid
+                    else:hi=mid
+                result.append(word[:lo])
+                word=word[lo:]
+            line=(line+' '+word).lstrip()
+        if line:result.append(line)
+    return result or ['No additional notes for this version.']
+
 def show(g):
+    skin=g['skin']
+    received=total_size=0
     op,ren,ev=g['op'],g['ren'],g['ev']
     P,I=C.c_void_p,C.c_int
     bg=cairo.ImageSurface(cairo.FORMAT_ARGB32,1280,720)
@@ -13,22 +108,10 @@ def show(g):
     def color(v):
         ctx.set_source_rgb((v>>16)/255,(v>>8&255)/255,(v&255)/255)
     def box(x,y,w,h,fill,r=16):
-        color(fill)
-        ctx.new_path()
-        for i,(cx,cy) in enumerate(((x+w-r,y+r),(x+w-r,y+h-r),(x+r,y+h-r),(x+r,y+r))):
-            ctx.arc(cx,cy,r,(i-1)*math.pi/2,i*math.pi/2)
-        ctx.close_path()
-        ctx.fill()
+        skin.rect(ctx,x,y,w,h,fill,min(12,r))
     def text(x,y,value,size=26,fill=paper,maxw=1180,center=False,bold=True):
-        ctx.select_font_face('DejaVu Sans',0,int(bold))
-        ctx.set_font_size(size)
-        color(fill)
-        value=str(value).replace(chr(0),'')
-        if ctx.text_extents(value)[4]>maxw:
-            while value and ctx.text_extents(value+'…')[4]>maxw:value=value[:-1]
-            value+='…'
-        ctx.move_to(x-(ctx.text_extents(value)[4]/2 if center else 0),y+size*.35)
-        ctx.show_text(value)
+        if bold:skin.label(ctx,x,y,value,round(size*1.41),fill,maxw,center)
+        else:skin.label(ctx,x,y,value,size/.65,fill,maxw,center,False)
     def hit(key,x,y,w,h):targets.append((key,x,y,w,h))
     def btn(key,title,x,y,w,h,hot=False,size=25):
         box(x,y,w,h,orange if hot else slate)
@@ -52,7 +135,7 @@ def show(g):
         notice.unlink(missing_ok=True)
     def worker(install=None):
         def progress(n,total):
-            if install:q.put(('progress',f'{n//1024} / {total//1024} KB' if total else f'{n//1024} KB'))
+            if install:q.put(('progress',(n,total)))
         try:
             if install:
                 nx.stage(*install,progress)
@@ -61,13 +144,90 @@ def show(g):
         except Exception as exc:
             print('flopaNX OTA',type(exc).__name__,str(exc)[:180])
             q.put(('error' if install else 'offline',type(exc).__name__))
+    notes=load_notes()
+    fetched=set()
+    notes_loading=False
+    details=None
+    page=0
+    def load_worker():
+        try:q.put(('notes',fetch_notes()))
+        except Exception as exc:
+            print('flopaNX release notes:',type(exc).__name__)
+            q.put(('notes',{}))
     def check():
+        nonlocal notes_loading
         threading.Thread(target=worker,daemon=True).start()
+        if not notes_loading:
+            notes_loading=True
+            threading.Thread(target=load_worker,daemon=True).start()
+    def description(v):
+        item=notes.get(v)
+        if item:
+            source='GITHUB' if v in fetched else 'SAVED FROM GITHUB'
+            return source+('   /   '+item['date'] if item['date'] else ''),item['body']
+        origin='VERSION GUIDE' if v in HISTORY else 'CATALOG'
+        return origin,HISTORY.get(v,entries[v]['title'])
+    def lines(body,size,width):
+        ctx.select_font_face('DejaVu Sans',0,0)
+        ctx.set_font_size(size)
+        return wrap_notes(body,lambda s:ctx.text_extents(s)[4],width)
+    def draw_notes():
+        origin,body=details
+        block=lines(body,25,1092)
+        pages=(len(block)+9)//10
+        text(38,51,'flopaNX',40,orange)
+        text(245,53,'/   Release notes',29,paper)
+        btn('back','B   BACK',1038,21,206,64,False,21)
+        box(36,107,1208,456,0x26221f,19)
+        text(75,154,'Version '+versions[row],33,orange)
+        text(510,155,origin,20,mute,676)
+        box(76,190,1128,3,slate,1)
+        for i,line in enumerate(block[page*10:page*10+10]):
+            text(76,222+i*34,line,25,paper,1110,False,False)
+        btn('previous','◀   PREV',36,580,207,69,page>0,21)
+        btn('next','NEXT   ▶',1037,580,207,69,page+1<pages,21)
+        text(640,613,f'{page+1}  /  {pages}',23,paper,212,True)
+        text(38,684,'D-PAD   Read pages        B   Return to versions',21,mute)
+    def draw_install():
+        v=versions[row]
+        skin.art(ctx,'update',(0,0,736,941),0,0,560,720)
+        text(606,60,'flopaNX   /   Updates',32,paper,630)
+        text(605,155,'Version '+v,56,orange,629)
+        text(606,217,entries[v]['title'],22,paper,628,False,False)
+        if installing:
+            text(606,323,'Verifying' if received and received==total_size else 'Downloading' if online else 'Installing',34,paper)
+            if total_size:
+                text(1105,323,str(int(received*100/total_size))+'%',31,orange,137)
+            box(606,374,620,72,orange,8)
+            box(610,378,612,64,ink,6)
+            filled=int(received*16/total_size) if total_size else 0
+            for i in range(16):
+                box(617+i*37,385,33,50,orange if i<filled else slate,1)
+            text(606,495,note,22,mute,620,False,False)
+            text(606,626,'Keep your console on.',25,paper)
+        else:
+            text(606,302,'Restart the panel?',33,paper)
+            text(606,354,'Save open files first. Linux will keep running.',22,mute,627,False,False)
+            text(606,398,'Open terminal and desktop windows will close.',22,mute,627,False,False)
+            text(606,480,'Current   '+current+'       /       '+('GitHub' if online else 'Local copy'),25,orange)
+            btn('ok','A   Install now',605,558,363,92,True,27)
+            btn('back','B   Cancel',984,558,249,92,False,26)
     def draw():
         targets.clear()
         color(ink)
         ctx.paint()
-        text(38,51,'flopaNX',39,orange)
+        if details:
+            draw_notes()
+        elif confirm or installing:
+            draw_install()
+        else:
+            draw_versions()
+        bg.flush()
+        g['update'](layer,None,C.addressof(C.c_char.from_buffer(bg.get_data())),5120)
+        g['copy'](ren,layer,None,None)
+        g['present'](ren)
+    def draw_versions():
+        text(38,51,'flopaNX',40,orange)
         text(245,53,'/   Software updates',29,paper)
         btn('refresh','REFRESH',904,21,181,64,False,21)
         btn('back','BACK',1099,21,145,64,False,21)
@@ -85,27 +245,32 @@ def show(g):
         text(230,612,f'{row+1}  /  {len(versions)}',22,mute,160,True)
         v=versions[row]
         box(449,109,795,456,0x26221f,19)
-        text(483,154,'GITHUB  /  aifadetri/flopaNX' if online else 'THIS DEVICE  /  LOCAL COPIES',20,orange)
-        text(480,224,'flopaNX  '+v,48,paper)
-        text(483,291,entries[v]['title'],25,paper,720,False,False)
-        if confirm or installing:
-            text(483,358,'Restart the panel and close open windows?',25,orange)
-            text(483,403,'Save your work first. Linux will keep running.',23,paper,717,False,False)
-        else:
-            text(483,358,'Only the flopaNX interface will restart.',24,paper,720,False,False)
-            text(483,400,'Apps, Wi-Fi settings and Linux stay in place.',23,mute,720,False,False)
+        origin,body=description(v)
+        text(482,145,'flopaNX  '+v,35,paper)
+        text(768,145,origin,18,orange,450)
+        text(482,201,entries[v]['title'],22,orange,722)
+        # Lead with the change list when available. The reader keeps
+        # installation instructions and the rest of the original text.
+        changes=[]
+        for line in body.splitlines():
+            if line=='Files':break
+            if line.startswith('• '):
+                changes.append(re.split(r'(?<=[.!?])\s+',line,maxsplit=1)[0])
+        excerpt='\n'.join(changes) if changes else body
+        if not changes and v=='0.7' and v in notes:
+            excerpt=body.partition('Choose a frontend on Nintendo Switch')[2].strip().split('\n')[0] or body
+        preview=lines(excerpt,22,702)
+        for i,line in enumerate(preview[:6]):
+            if i==5 and len(preview)>6:line=line.rstrip(' .')+'…'
+            text(483,248+i*32,line,22,paper,718,False,False)
         cached=any((folder/nx.filename(v)).is_file() for folder in (nx.STOCK,nx.CACHE))
-        title='INSTALL NOW' if confirm else ('DOWNLOAD & INSTALL' if online else 'INSTALL FROM CARD')
-        if v==current and not confirm:title='REINSTALL'
+        title='DOWNLOAD & INSTALL' if online else 'INSTALL FROM CARD'
+        if v==current:title='REINSTALL'
         if not cached and not online:title='REFRESH TO DOWNLOAD'
-        btn('ok','VERIFYING…' if installing else title,480,455,491,79,True,24)
-        btn('back','CANCEL' if confirm else 'CLOSE',985,455,227,79,False,23)
+        btn('ok',title,480,455,491,79,True,24)
+        btn('details','X   NOTES',985,455,227,79,False,23)
         text(455,612,warning or note,22,orange if not online else paper,787,False,False)
-        text(39,684,'↑ ↓   Choose version        A   Select        B   Back        Y   Refresh',21,mute)
-        bg.flush()
-        g['update'](layer,None,C.addressof(C.c_char.from_buffer(bg.get_data())),5120)
-        g['copy'](ren,layer,None,None)
-        g['present'](ren)
+        text(39,684,'D-PAD   Choose version       A   Select       X   Notes       B   Back       Y   Refresh',21,mute)
     layer=g['check'](op('CreateTexture',P,P,I,I,I,I)(ren,0x16362004,1,1280,720))
     logical=op('RenderSetLogicalSize',I,P,I,I)
     logical(ren,1280,720)
@@ -134,8 +299,18 @@ def show(g):
             while not q.empty():
                 kind,data=q.get()
                 dirty=True
+                if kind=='notes':
+                    notes_loading=False
+                    fetched=set(data)
+                    notes.update(data)
+                    if details and versions[row] in data:
+                        details=description(versions[row])
+                        page=0
+                    continue
                 if kind=='done': return True
-                if kind=='progress':note='Downloading   '+data
+                if kind=='progress':
+                    received,total_size=data
+                    note=f'{received//1024} / {total_size//1024} KB' if total_size else f'{received//1024} KB'
                 if kind in ('list','offline'):
                     checking=False
                     if confirm or installing:
@@ -146,7 +321,7 @@ def show(g):
                         previous=versions[row]
                         entries=data
                         versions=ordered()
-                        row=versions.index(previous) if row and previous in versions else 0
+                        row=versions.index(previous) if (row or details) and previous in versions else 0
                         note='Signed catalog verified  /  GitHub'
                     else:
                         note='GitHub unavailable. Showing local copies.'
@@ -157,6 +332,17 @@ def show(g):
                 if installing:continue
                 warning=''
                 dirty=True
+                if details:
+                    if k in ('back','esc','menu','run','details','ok'):
+                        details=None
+                    elif k in ('previous','left','up'):page=max(0,page-1)
+                    elif k in ('next','right','down'):
+                        page=min((len(lines(details[1],25,1092))-1)//10,page+1)
+                    continue
+                if k in ('run','details') and not confirm:
+                    details=description(versions[row])
+                    page=0
+                    continue
                 if k in ('back','esc','menu'):
                     if confirm:
                         confirm=False
@@ -175,6 +361,7 @@ def show(g):
                             check()
                         continue
                     if confirm:
+                        received=total_size=0
                         installing=True
                         note='Verifying signed package…'
                         v=versions[row]

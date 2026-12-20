@@ -1,17 +1,19 @@
 """Full-screen, resumable VTE terminal for the local unprivileged Switchroot session."""
-import os,sys,gi
+import os,gi,skin
 gi.require_version('Gtk','3.0')
 gi.require_version('Vte','2.91')
 from gi.repository import Gtk,Gdk,GLib,Pango,Vte
 
 css=Gtk.CssProvider()
 css.load_from_data(b"""
-window, box { background-color: #151316; }
-button { font: bold 23px 'DejaVu Sans'; color: #fff3da; background: #312d30; border: 0; border-radius: 12px; box-shadow: none; text-shadow: none; padding: 0; min-height: 0; min-width: 0; }
-button:active, button.hot { color: #1b1010; background: #ff881c; }
-button.action { background: #46362d; color: #ffb264; font-size: 19px; }
-button.action:active { background: #ffad3d; color: #181317; }
-label.brand { font: bold 22px 'DejaVu Sans'; color: #ff962c; }
+window, box { background-color: #130f0d; }
+box.header { background-color: #ff9214; }
+button { font: 37px Born2bSportyV2; color: #fff0cc; background-image: none; background-color: #372e29; border: 0; border-radius: 7px; padding: 0; min-height: 0; min-width: 0; text-shadow: none; box-shadow: none; }
+button.action { background-color: #4a3728; color: #ffca8a; font-size: 30px; }
+button.hot { font-size: 30px; }
+button:active, button.hot { color: #130f0d; background-color: #ff9214; }
+box.header button { font: 30px Born2bSportyV2; background-color: #130f0d; color: #ff9214; border-radius: 0; }
+label.brand { font: 43px Born2bSportyV2; color: #130f0d; }
 """)
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 window=Gtk.Window()
@@ -23,19 +25,20 @@ window.move(0,0)
 window.set_keep_above(True)
 window.connect('destroy',lambda *_:Gtk.main_quit())
 root=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6)
-root.set_border_width(10)
+root.set_border_width(0)
 window.add(root)
 bar=Gtk.Box(spacing=8)
-bar.set_size_request(-1,53)
+bar.set_size_request(-1,64)
+bar.get_style_context().add_class('header')
 root.pack_start(bar,False,False,0)
-title=Gtk.Label(label='  >_   TERMINAL     /     SWITCHROOT')
+title=Gtk.Label(label='  >_   flopaNX   /   Terminal')
 title.set_xalign(0)
 title.get_style_context().add_class('brand')
 bar.pack_start(title,True,True,0)
 v=Vte.Terminal()
 def color(s):
     c=Gdk.RGBA();c.parse(s);return c
-v.set_color_background(color('#151316'))
+v.set_color_background(color('#130f0d'))
 v.set_color_foreground(color('#fff4de'))
 v.set_color_cursor(color('#ff881c'))
 v.set_font(Pango.FontDescription('DejaVu Sans Mono 15'))
@@ -44,14 +47,25 @@ v.set_scroll_on_output(False)
 v.set_scroll_on_keystroke(True)
 v.set_allow_hyperlink(False)
 v.connect('child-exited',lambda *_:Gtk.main_quit())
-root.pack_start(v,True,True,2)
+work=Gtk.Box(spacing=0)
+work.set_border_width(12)
+root.pack_start(work,True,True,0)
+work.pack_start(v,True,True,0)
+decor=Gtk.DrawingArea()
+decor.set_size_request(272,175)
+def draw_logo(widget,ctx):
+    skin.art(ctx,'terminal',(1188,85,464,289),0,(widget.get_allocated_height()-169)//2,272,169)
+decor.connect('draw',draw_logo)
+work.pack_end(decor,False,False,0)
 board=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=5)
+board.set_border_width(8)
 root.pack_end(board,False,False,0)
-shift=ctrl=symbols=False
+shift=ctrl=symbols=alt=False
 keys=[]
 def keyboard():
     board.set_visible(not board.get_visible())
-    toggle.set_label('HIDE KEYS' if board.get_visible() else 'KEYBOARD')
+    decor.set_visible(board.get_visible())
+    toggle.set_label('Y   Hide keys' if board.get_visible() else 'Y   Keyboard')
     v.grab_focus()
 def hide():
     window.hide()
@@ -72,8 +86,8 @@ def button(row,name,cb,width=0,style=None):
     b.connect('clicked',lambda *_:cb())
     row.pack_start(b,not width,True,0)
     return b
-toggle=button(bar,'HIDE KEYS',keyboard,168,'action')
-button(bar,'FLIPPER  +',hide,167,'hot')
+toggle=button(bar,'Y   Hide keys',keyboard,222,'action')
+button(bar,'+   Close',hide,175,'hot')
 codes={'ESC':27,'TAB':9,'SPACE':32,'ENTER':13,'DEL':127,'CTRL C':3}
 arrows={'↑':'A','↓':'B','→':'C','←':'D'}
 normal=['1234567890-','qwertyuiop/','asdfghjkl.:','zxcvbnm,~_=']
@@ -84,15 +98,16 @@ def refresh():
             r,j=key
             ch=(special if symbols else normal)[r][j]
             b.set_label(ch.upper() if shift else ch)
-        elif key in ('CTRL','SHIFT','#+='):
-            on={'CTRL':ctrl,'SHIFT':shift,'#+=':symbols}[key]
+        elif key in ('CTRL','ALT','SHIFT','#+='):
+            on={'ALT':alt,'CTRL':ctrl,'SHIFT':shift,'#+=':symbols}[key]
             ctx=b.get_style_context()
             if on:ctx.add_class('hot')
             else:ctx.remove_class('hot')
             if key=='#+=':b.set_label('ABC' if symbols else key)
 def type_key(key):
-    global ctrl,shift,symbols
-    if key=='CTRL':ctrl=not ctrl
+    global ctrl,shift,symbols,alt
+    if key=='ALT':alt=not alt
+    elif key=='CTRL':ctrl=not ctrl
     elif key=='SHIFT':shift=not shift
     elif key=='#+=':symbols=not symbols
     else:
@@ -103,18 +118,19 @@ def type_key(key):
         elif key in arrows:value=chr(27)+'['+arrows[key]
         else:value=chr(codes[key])
         if ctrl and len(value)==1:value=chr(ord(value.upper())&31)
+        if alt:value=chr(27)+value
         v.feed_child(value.encode())
-        ctrl=shift=False
+        ctrl=shift=alt=False
     refresh()
     v.grab_focus()
 for i in range(5):
     row=Gtk.Box(spacing=6)
     row.set_homogeneous(True)
-    row.set_size_request(-1,60 if i!=4 else 66)
+    row.set_size_request(-1,62 if i!=4 else 70)
     board.pack_start(row,False,False,0)
-    labels=([(i,j) for j in range(11)] if i<4 else ['ESC','TAB','CTRL','SHIFT','#+=','←','↑','↓','→','SPACE','DEL','ENTER'])
+    labels=([(i,j) for j in range(11)] if i<4 else ['ESC','TAB','CTRL','ALT','SHIFT','#+=','←','↑','↓','→','SPACE','DEL','ENTER'])
     for k in labels:
-        b=button(row,k if isinstance(k,str) else ' ',lambda k=k:type_key(k),style=('hot' if k=='ENTER' else 'action' if k in ('SPACE','TAB','ESC','DEL') else None))
+        b=button(row,k if isinstance(k,str) else ' ',lambda k=k:type_key(k),style=('hot' if k=='ENTER' else 'action' if isinstance(k,str) else None))
         keys.append((k,b))
 refresh()
 def handle(fd,cond):

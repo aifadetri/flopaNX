@@ -1,6 +1,6 @@
-"""Assemble the unprivileged 0.8 panel sources for the flopaNX v1 signer."""
+"""Assemble the unprivileged 0.9 panel sources for the flopaNX v1 signer."""
 from pathlib import Path
-import sys,json,base64
+import sys,json,base64,textwrap
 here=Path(__file__).parent.resolve()
 def sources(resources):
     folder=here.parent/'frontend'
@@ -10,6 +10,21 @@ def sources(resources):
     code=(here/'engine.py').read_text()+'\n'+(here/'scene.py').read_text().replace('# @resources',data)
     assert '# @motion' in sources['panel.py']
     sources['panel.py']=sources['panel.py'].replace('# @motion',code)
+    # Keep the original updater's filename allowlist. Materialize the
+    # signed UI resources in its private per-launch directory.
+    assets=here.parent/'pixels'
+    bundle={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(assets.iterdir())
+            if f.suffix in ('.webp','.ttf') or f.name=='skin.py'}
+    boot="for filename,blob in "+repr(bundle)+".items():\n    (runtime/filename).write_bytes(base64.b64decode(blob))"
+    assert '# @pixels' in sources['panel.py']
+    sources['panel.py']=sources['panel.py'].replace('# @pixels',boot)
+    # Installed 0.7 supervisors accept only the existing frontend filenames.
+    # Include the new reader inside the signed panel, retaining the system
+    # nx module for catalog verification and version switching.
+    marker="    # @picker\n    import nxui\n    return nxui.show(g)"
+    assert sources['panel.py'].count(marker)==1
+    picker=(here.parent/'updater/nxui.py').read_text()
+    sources['panel.py']=sources['panel.py'].replace(marker,textwrap.indent(picker,'    ')+'    return show(g)')
     for name,s in sources.items():compile(s,name,'exec')
     return sources
 if __name__=='__main__':print(json.dumps(sources(Path(sys.argv[1]))))
