@@ -1,0 +1,146 @@
+[
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/res/icon_payload.bmp",
+    "Offset": 8732672,
+    "Length": 147512
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/res/icon_switch.bmp",
+    "Offset": 8581120,
+    "Length": 147512
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/emummc.kipm",
+    "Offset": 6877184,
+    "Length": 352384
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/bpmpfw.bin",
+    "Offset": 8478720,
+    "Length": 101780
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/bpmpfw_b01.bin",
+    "Offset": 8269824,
+    "Length": 198692
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/mtc_tbl_b01.bin",
+    "Offset": 8122368,
+    "Length": 141904
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/sc7entry.bin",
+    "Offset": 8470528,
+    "Length": 1764
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/sc7exit.bin",
+    "Offset": 8265728,
+    "Length": 2420
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/l4t/sc7exit_b01.bin",
+    "Offset": 8474624,
+    "Length": 3624
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/libsys_lp0.bso",
+    "Offset": 6676480,
+    "Length": 42956
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/libsys_minerva.bso",
+    "Offset": 6721536,
+    "Length": 146680
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/nyx.bin",
+    "Offset": 7237632,
+    "Length": 477565
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/res.pak",
+    "Offset": 7716864,
+    "Length": 405504
+  },
+  {
+    "Archive": "hekate",
+    "Name": "bootloader/sys/thk.bin",
+    "Offset": 6868992,
+    "Length": 7936
+  },
+  {
+    "Archive": "hekate",
+    "Name": "hekate_ctcaer_6.5.6.bin",
+    "Offset": 6311936,
+    "Length": 110268
+  },
+  {
+    "Archive": "hekate",
+    "Name": "hekate_ctcaer_6.5.6.bin",
+    "Offset": 6430720,
+    "Length": 110268
+  },
+  {
+    "Archive": "hekate",
+    "Name": "hekate_ctcaer_6.5.6.bin",
+    "Offset": 6549504,
+    "Length": 110268
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/README_CONFIG.txt",
+    "Offset": 13021184,
+    "Length": 10324
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/bl31.bin",
+    "Offset": 12578816,
+    "Length": 45655
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/bl33.bin",
+    "Offset": 12627968,
+    "Length": 390884
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/boot.scr",
+    "Offset": 37822464,
+    "Length": 16578
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/icon_ubuntu_hue.bmp",
+    "Offset": 37670912,
+    "Length": 147512
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/nx-plat.dtimg",
+    "Offset": 13033472,
+    "Length": 668726
+  },
+  {
+    "Archive": "base",
+    "Name": "switchroot/ubuntu-noble/uImage",
+    "Offset": 13705216,
+    "Length": 10359243
+  }
+]
