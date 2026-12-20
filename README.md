@@ -20,12 +20,12 @@ Use the D-pad to explore FlipCTL, switch to a Linux desktop, write a Python app,
 
 <table>
 <tr>
-<td width="55%"><img src="media/hardware.jpg" alt="Photo of the FlipCTL main menu on a yellow Switch Lite"></td>
+<td width="55%"><img src="media/hardware.jpg" alt="Yellow Switch Lite showing the Wi-Fi Scanner dolphin in FlipCTL"></td>
 <td>
 
-**Real hardware, early build**
+**On a Switch Lite**
 
-The photo shows the FlipCTL main menu running on a Switch Lite. The original FlipCTL binary handles the menu. The flopaNX frontend maps controller input and displays the panel.
+The dolphin is showing a WPS warning in Wi-Fi Scanner. This photo was taken on a real console running FlipCTL through flopaNX.
 
 The screenshots below come from ARM64 test sessions. The desktop and Python examples were captured on 0.6.
 
