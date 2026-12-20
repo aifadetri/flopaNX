@@ -72,7 +72,7 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 
 | 1 · FlipCTL Settings | 2 · flopaNX version picker |
 |:---:|:---:|
-| ![Selected Update Flipper OS row in build 24](media/settings24.png) | ![Signed GitHub catalog](media/github.png) |
+| ![Selected Update Flipper OS row in build 24](media/settings24.png) | ![Signed GitHub catalog](media/updates08.png) |
 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
@@ -99,7 +99,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Tested with the public feed** · On an ARM64 snapshot, the picker downloaded 0.6 from GitHub and returned to 0.7 in the same Linux session. On the 0.7 base we also tested the 0.8 desktop, Python app and offline 0.8 → 0.7 → 0.8 switch. Physical testing of 0.8 is pending.
+**Tested with the public feed** · On an ARM64 snapshot of the 0.7 image, the original picker downloaded 0.8 from GitHub and the new panel fetched and verified FlipCTL 24. We also tested the desktop, a Python app and an offline 0.8 → 0.7 → 0.8 round trip. Physical testing of 0.8 is pending.
 
 ## Under the hood
 
