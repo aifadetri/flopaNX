@@ -6,9 +6,9 @@
 
 [Get v0.7](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) · [Update guide](#switch-versions) · [On the console](#on-the-console) · [Verification](VERIFY.md)
 
-<img src="media/hero.png" width="100%" alt="Illustration of a yellow Switch Lite displaying Update FlipperOS in FlipCTL Settings">
+<img src="media/hero.png" width="100%" alt="flopaNX on a yellow Switch Lite with the Wi-Fi Scanner dolphin on the orange FlipCTL display">
 
-<sub>AI-generated cover based on a real Switch Lite and the FlipCTL 862 settings screen.</sub>
+<sub><a href="media/scanner-dolphin.png">Wi-Fi Scanner screenshot</a> from a flopaNX ARM64 simulation · <a href="https://www.nintendo.com/jp/hardware/switch/lite/">Switch Lite render by Nintendo</a></sub>
 
 </div>
 
