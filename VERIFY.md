@@ -4,11 +4,15 @@ The [public verification key](updater/release.pem) is the same one installed wit
 
 `284a091c4a5d51c575a321fd7ee4bfa2de8c100f7ad5c31eb7f73fa75f6a8763`
 
-## Before the first upgrade
+## Fresh microSD
+
+Use the [image release](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) and its own [image verification guide](image/#verification). Its signed checksums cover the computer downloads, the .fnx package and IMAGE.sha256 for the completed disk. Keep the two releases in separate folders.
+
+## Before the first frontend upgrade from 0.6
 
 Use a trusted copy of release.pem. An existing 0.7 installation stores it in /usr/local/share/flopanx/. For a first installation, compare the key fingerprint with a copy obtained independently. A public key downloaded alongside the release cannot establish trust on its own.
 
-Download the release assets into an empty directory and place the trusted key there. With OpenSSL 3 or later, verify the signature before checking the files.
+Download the [v0.7 frontend release assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) into an empty directory and place the trusted key there. With OpenSSL 3 or later, verify the signature before checking the files.
 
 ```sh
 openssl pkey -pubin -in release.pem -outform DER | shasum -a 256

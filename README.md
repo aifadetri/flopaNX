@@ -4,7 +4,7 @@
 
 **FlipCTL on Nintendo Switch running Linux**
 
-[Get v0.7](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) · [Update guide](#switch-versions) · [On the console](#on-the-console) · [Verification](VERIFY.md)
+[Full microSD image](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) · [Install guide](image/) · [Updates](#switch-versions) · [On the console](#on-the-console) · [Verification](VERIFY.md)
 
 <img src="media/hero.png" width="100%" alt="flopaNX on a yellow Switch with the Wi-Fi Scanner dolphin on the orange FlipCTL display">
 
@@ -14,7 +14,17 @@
 
 Use the D-pad to explore FlipCTL, switch to a Linux desktop, write a Python app, and run it back on the orange display. **flopaNX 0.7** adds a signed GitHub update feed. You can try an earlier interface and return to the latest one without rebooting Linux.
 
-> **Requirements** · An existing flopaNX installation with the 0.6 Linux base and FlipCTL build 862. The release includes the 0.7 upgrade for that base. A stock Switch cannot boot these files. This project does not ship a complete OS image.
+## Get flopaNX 0.7
+
+| Starting point | What to use |
+|---|---|
+| Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
+| Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
+| Already on 0.7 | **Settings → Update FlipperOS** in FlipCTL |
+
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The [install guide](image/) covers verification, flashing and first boot.
+
+> **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
 **Model compatibility** · flopaNX targets the first-generation Nintendo Switch family. [Switchroot Linux](https://wiki.switchroot.org/wiki) supports the full family. Earlier flopaNX builds ran on the handheld-only model shown below. Boot and Joy-Con input on the original (V1), revised (V2) and OLED consoles still need testing.
 
