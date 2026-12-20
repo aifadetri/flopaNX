@@ -2,7 +2,7 @@
 from itertools import permutations
 import unittest
 
-from motion.controls import ControlState, list_step, tile_step
+from motion.controls import ControlState, PanelControls, list_step, tile_step
 
 
 class InputTests(unittest.TestCase):
@@ -91,3 +91,55 @@ class MirrorTests(unittest.TestCase):
             self.assertEqual(c.change(self.pad,'down',3.080),expected)
             c.change(self.pad,None,3.101)
             self.assertEqual(c.change(self.pad,'down',3.250),[('down',True)])
+
+
+class FlipCTLTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 8.0
+        self.live = True
+        self.pad = PanelControls(lambda: self.live, lambda: self.now)
+        self.a = (3,1,305)
+        self.b = (3,1,304)
+        self.escape = ('sdl',41)
+
+    def test_escape_before_confirm_does_not_close_the_menu(self):
+        for other in (self.escape, (3,1,1), (6,1,304)):
+            self.setUp()
+            self.pad.physical.add(3)
+            self.assertEqual(self.pad.change(other,'back'), [])
+            self.now += .025
+            self.assertEqual(self.pad.change(self.a,'ok'), [('ok',True)])
+            self.assertEqual(self.pad.change(other,None), [])
+            self.now += .20
+            self.assertEqual(self.pad.flush(), [])
+            self.assertEqual(self.pad.change(self.a,None), [('ok',False)])
+
+    def test_mirror_after_release_and_fast_real_back(self):
+        self.pad.change(self.a,'ok')
+        self.pad.change(self.a,None)
+        self.now += .045
+        for mirror,key in [(self.escape,'back'), (('sdl',40),'ok'), ((7,1,304),'back')]:
+            self.assertEqual(self.pad.change(mirror,key), [])
+            self.assertEqual(self.pad.change(mirror,None), [])
+        self.assertEqual(self.pad.change(self.b,'back'), [('back',True)])
+        self.assertEqual(self.pad.change(self.b,None), [('back',False)])
+        self.now += .3
+        self.assertEqual(self.pad.flush(), [])
+
+    def test_keyboard_tap_works_and_focus_loss_cancels_pending_input(self):
+        for cancel in (None, 'forget', 'overlay'):
+            self.pad.change(self.escape,'back')
+            self.pad.change(self.escape,None)
+            if cancel == 'forget':
+                self.pad.forget('sdl')
+            if cancel == 'overlay':
+                self.live = False
+            self.now += .10
+            self.assertEqual(self.pad.flush(), [] if cancel else [('back',True), ('back',False)])
+            self.assertFalse(self.pad.pressed)
+        self.assertEqual(self.pad.change(self.escape,'back'), [('back',True)])
+
+    def test_swapped_buttons_and_unplug(self):
+        self.assertEqual(self.pad.change(self.b,'ok'), [('ok',True)])
+        self.assertEqual(self.pad.forget(3), [('ok',False)])
+        self.assertEqual(self.pad.change((4,1,305),'back'), [('back',True)])

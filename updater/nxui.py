@@ -16,6 +16,7 @@ HISTORY={
     '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
     '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
     '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.10.2':'Fixes mirrored confirm and back inputs when opening Apps or Settings inside FlipCTL.',
     '0.10.1':'D-pad input filtering, fresh signed catalogs with retries, last check time and a HOME update notice.',
     '0.10':'Press HOME for quick settings, hold for Control Center or double tap for tasks. Hold + to open the system monitor.',
     '0.9.2':'Fixes terminal launch and resume after Desktop mode. Press B to cancel startup or A to retry a failed launch.',

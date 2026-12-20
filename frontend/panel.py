@@ -127,7 +127,7 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.10.1')
+version_label=os.environ.get('NX_VERSION','0.10.2')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -913,7 +913,9 @@ def original_event(k,d):
     if k not in held:keys.put((k,True));held.add(k)
 # A single D-pad press can arrive as BTN_DPAD, ABS_HAT0 and a
 # keyboard mirror. Dispatch only the first press and the last release.
-controls_state=ControlState()
+def native_input():
+    return page=='live' and not (on_desk or term_visible or home_locked or home_active or aquarium)
+controls_state=PanelControls(lambda: bool(devices) and native_input())
 pending_pad=deque()
 devices={}
 def dispatch(edges):
@@ -936,6 +938,12 @@ def scan():
             if not any(t in name.lower() for t in ('joy','nintendo','gamepad','switch lite','sio','pro controller')):continue
             f=os.open(file,os.O_RDONLY|os.O_NONBLOCK)
             devices[file]=(f,False)
+            node=Path('/sys/class/input',Path(file).name,'device')
+            if 'virtual' not in node.resolve().parts:
+                try:
+                    bits=int(''.join((node/'capabilities/key').read_text().split()),16)
+                    if bits & (3 << 304):controls_state.physical.add(f)
+                except (ValueError,OSError):pass
             print('input',name,file,flush=True)
         except OSError:pass
 def readpads():
@@ -972,7 +980,7 @@ def readpads():
         if kind==1 and c==315:
             if not home_active and now()>=home_guard:plus_button(v)
             continue
-        live_keys=page=='live' and not (on_desk or term_visible or home_locked or aquarium)
+        live_keys=native_input()
         edges=controls_state.pad(fd,kind,c,v,mapping if live_keys else base_mapping,sec+usec/1e6)
         if home_active or now()<home_guard:
             for key,down in edges:
@@ -981,6 +989,7 @@ def readpads():
         if on_desk:
             desktop_input(fd,kind,c,v)
         else:dispatch(edges)
+    dispatch(controls_state.flush())
 def enter_ocean():
     global dirty,page,aquarium
     for k in list(held):original_event(k,False)

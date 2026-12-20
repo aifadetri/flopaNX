@@ -14,9 +14,11 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.10.1 · D-pad and update checks](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.1)
+## [0.10.2 · FlipCTL navigation](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.2)
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.10.1**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+If pressing **A** on **Apps** or **Settings** briefly showed the animated computer and returned to the menu, install this update. FlipCTL now gets one action when the controller sends a button and a keyboard mirror together. **B** returns one level. If you use the **Swapped** preset in HOME, **B** confirms and **A** goes back.
+
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.10.2**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -70,7 +72,7 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.10.1** |
+| Already on 0.7 or later | **+ → Updates → 0.10.2** |
 
 For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.10.1 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
@@ -123,10 +125,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Fourteen compatible frontend versions</strong> · 0.1 to 0.10.1</summary>
+<summary><strong>Fifteen compatible frontend versions</strong> · 0.1 to 0.10.2</summary>
 
 | Version | Interface |
 |---|---|
+| 0.10.2 | Keep Apps and Settings open when A also sends a mirrored Back event |
 | 0.10.1 | D-pad filtering, signed update checks and HOME notifications |
 | 0.10 | HOME, Control Center, task manager and system monitor |
 | 0.9.2 | Terminal launch, resume and keyboard focus after Desktop mode |
@@ -154,7 +157,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.10.1 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.10.2 panel, desktop, terminal, editor and sample Python app.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.

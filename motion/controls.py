@@ -79,6 +79,63 @@ class ControlState:
         return self.change((fd, kind, code), key, stamp)
 
 
+class PanelControls(ControlState):
+    """Prefer the physical Switch buttons over keyboard and virtual copies."""
+    LEAD = .060
+
+    def __init__(self, active, clock=time.monotonic):
+        super().__init__(clock)
+        self.active = active
+        self.physical = set()
+        self.pending = []
+        self.owner = None
+        self.until = 0
+
+    def change(self, source, key, stamp=None):
+        fd = source[0]
+        # Delay only potential mirrors. Escape can precede BTN_EAST and
+        # otherwise send FlipCTL from Menu to Idle before OK gets there.
+        face = source[1:] in ((1,304), (1,305))
+        if key is None:
+            if source in self.pressed:
+                if fd == self.owner and self.pressed[source] in ('ok','back'):
+                    self.until = self.clock() + self.MIRROR_GAP
+            elif any(s == source for _,s,_ in self.pending):
+                self.pending.append((self.clock(),source,None))
+                return []
+        elif key in ('ok','back') and self.active():
+            t = self.clock()
+            if face and (not self.physical or fd in self.physical):
+                if fd != self.owner and t < self.until:
+                    return []
+                self.pending.clear()
+                self.owner = fd
+                self.until = t + self.MIRROR_GAP
+            else:
+                if t < self.until or any(k in ('ok','back') for k in self.pressed.values()):
+                    return []
+                self.pending.append((t + self.LEAD,source,key))
+                return []
+        return super().change(source,key,stamp)
+
+    def flush(self):
+        edges = []
+        if not self.active():
+            self.pending.clear()
+        while self.pending and self.pending[0][0] <= self.clock():
+            _,source,key = self.pending.pop(0)
+            edges.extend(super().change(source,key))
+        return edges
+
+    def forget(self, device):
+        self.pending = [item for item in self.pending if item[1][0] != device]
+        self.physical.discard(device)
+        if device == self.owner:
+            self.owner = None
+            self.until = 0
+        return super().forget(device)
+
+
 def tile_step(index, direction):
     row, col = divmod(index, 2)
     if direction == 'left':
