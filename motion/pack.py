@@ -15,6 +15,7 @@ def sources(resources):
     assets=here.parent/'pixels'
     bundle={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(assets.iterdir())
             if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','home.py','systeminfo.py','homeview.py')}
+    bundle['feed.py']=base64.b64encode((here.parent/'updater/feed.py').read_bytes()).decode()
     bundle['controls.py']=base64.b64encode((here/'controls.py').read_bytes()).decode()
     assert sources['panel.py'].count('# @bridge')==1
     sources['panel.py']=sources['panel.py'].replace('# @bridge',(here/'bridge.py').read_text())

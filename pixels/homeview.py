@@ -94,7 +94,7 @@ class View:
         self.text(87,41,'flopaNX',49,self.a)
         self.text(277,41,'/   '+title,41,PAPER,650)
         self.text(936,42,time.strftime('%H:%M'),34,PAPER,118)
-        self.text(1050,42,percent(self.m['charge']) if self.m.get('charge') is not None else '0.10',32,self.a,85)
+        self.text(1050,42,percent(self.m['charge']) if self.m.get('charge') is not None else self.h.version,28,self.a,85)
         self.box(1141,18,106,49,TILE,10)
         self.text(1194,41,'Close',28,PAPER,90,True)
         self.hit('close',1135,8,121,66)
@@ -161,8 +161,13 @@ class View:
         self.text(937,598,line1+'   /   '+line2,30,INK,300)
         info=[x for x in (self.m.get('remaining'),power(self.m.get('watts'))) if x and x!='--']
         self.text(937,632,'    '.join(info) or self.m.get('ip','Offline'),25,INK,300)
-        self.text(768,686,'D-PAD   Adjust     A   Select     B   Back',26,MUTE,489)
-        self.hit('back',1120,658,150,62)
+        if h.update_version:
+            self.box(766,665,489,46,self.a,8)
+            self.text(1010,687,'Update available    v'+h.update_version+'   >',29,INK,465,True)
+            self.hit('updates',766,657,489,63)
+        else:
+            self.text(768,686,'D-PAD   Adjust     A   Select     B   Back',26,MUTE,489)
+            self.hit('back',1120,658,150,62)
         self.c.restore()
     def center(self):
         self.head('Control center')
@@ -183,7 +188,7 @@ class View:
         self.box(32,108,344,505,self.a,18)
         self.icon((NAMES+['System'])[h.category],60,140,6,INK)
         self.text(60,272,(NAMES+['Storage'])[h.category],46,INK,308)
-        self.text(60,321,'flopaNX   /   0.10',30,INK)
+        self.text(60,321,'flopaNX   /   '+h.version,29,INK)
         self.dolphin(95,403,8)
         rows=h.rows()
         for i,(key,title,val) in enumerate(rows):

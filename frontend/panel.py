@@ -127,7 +127,7 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.10')
+version_label=os.environ.get('NX_VERSION','0.10.1')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -964,7 +964,7 @@ def readpads():
         # One short tap may already be buffered on two evdev nodes.
         pending_pad.extend(sorted(batch,key=lambda item:item[:2]))
     while pending_pad:
-        _,_,fd,kind,c,v=pending_pad.popleft()
+        sec,usec,fd,kind,c,v=pending_pad.popleft()
         if kind==0:
             dispatch(controls_state.forget(fd))
             if on_desk and mouse:mouse.reset()
@@ -973,7 +973,7 @@ def readpads():
             if not home_active and now()>=home_guard:plus_button(v)
             continue
         live_keys=page=='live' and not (on_desk or term_visible or home_locked or aquarium)
-        edges=controls_state.pad(fd,kind,c,v,mapping if live_keys else base_mapping)
+        edges=controls_state.pad(fd,kind,c,v,mapping if live_keys else base_mapping,sec+usec/1e6)
         if home_active or now()<home_guard:
             for key,down in edges:
                 if not down and key in held:original_event(key,False)

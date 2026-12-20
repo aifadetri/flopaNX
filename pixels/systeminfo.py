@@ -6,7 +6,7 @@ import psutil
 
 CACHE=Path.home()/'.local/share/flopanx-updates'
 CONFIG=Path.home()/'.config/flopanx/home.json'
-DEFAULTS=dict(theme=0,tone=0,animations=1,profile=1,timeout=0,swap=0,xy=0,stick=1,rumble=0,idle=1)
+DEFAULTS=dict(theme=0,tone=0,animations=1,profile=1,timeout=0,swap=0,xy=0,stick=1,rumble=0,idle=1,guard=0)
 LIMITS=dict(theme=3,tone=3,profile=3,timeout=5,stick=3,idle=3)
 def settings(data):
     if not isinstance(data,dict):data={}

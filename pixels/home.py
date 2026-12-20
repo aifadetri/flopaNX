@@ -10,11 +10,12 @@ from gi.repository import Gtk,Gdk,GdkX11,GdkPixbuf,GLib,Wnck
 import psutil
 from controls import ControlState
 import systeminfo as hw
+import feed,nx
 from homeview import View,percent,temperature,power,switch
 now=time.monotonic
 KEYS={316:'home',102:'home',172:'home',125:'home',315:'plus',305:'ok',304:'back',307:'x',308:'y',
       544:'up',545:'down',546:'left',547:'right',103:'up',108:'down',105:'left',106:'right',310:'left',311:'right'}
-CHOICES={'profile':['Eco','Balanced','Fast'],'timeout':['Off','1 min','3 min','5 min','10 min'],
+CHOICES={'guard':['Adaptive','Strict'],'profile':['Eco','Balanced','Fast'],'timeout':['Off','1 min','3 min','5 min','10 min'],
          'theme':['Amber','Mint','Honey'],'stick':['Slow','Normal','Fast'],'idle':['30 sec','1 min','3 min'],
          'tone':['Orange','Mono','Mint'],'swap':['Standard','Swapped'],'xy':['Standard','Swapped']}
 MODES={'level':hw.light,'volume':hw.volume,'wifi':hw.wifi_radio,'bt':hw.bluetooth}
@@ -36,11 +37,15 @@ def scaled(pix):
 class Home:
     def __init__(self):
         self.prefs=load_settings()
+        self.version=os.environ.get('NX_VERSION','0.10.1')
+        self.update_version=None
+        self.check_at=0
         self.parent=os.getppid()
         self.pipe=socket.socket(fileno=int(sys.argv[1]))
         self.pipe.setblocking(False)
         self.devices={}
         self.buttons=ControlState()
+        self.buttons.strict=bool(self.prefs['guard'])
         self.hold=None
         self.single=0
         self.page=''
@@ -73,6 +78,8 @@ class Home:
         self.win.connect('draw',self.draw)
         self.win.connect('button-release-event',self.tap)
         self.win.connect('key-press-event',self.keyboard)
+        self.win.connect('key-release-event',self.keyboard)
+        self.win.connect('focus-out-event',lambda *_: bool(self.buttons.forget('gtk')))
         self.win.realize()
         self.win.get_window().set_override_redirect(True)
         self.win.get_window().set_cursor(Gdk.Cursor.new_for_display(self.win.get_display(),Gdk.CursorType.BLANK_CURSOR))
@@ -118,6 +125,7 @@ class Home:
         self.async_job('timer',lambda:hw.timeout(v),fail=lambda:self.notify('Screen timer unavailable'))
 
     def save(self):
+        self.buttons.strict=bool(self.prefs['guard'])
         try:
             hw.CONFIG.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
             temp=hw.CONFIG.with_suffix('.tmp')
@@ -171,7 +179,7 @@ class Home:
 
     def summaries(self):
         return [self.value('wifi'),self.value('bt'),percent(self.metrics.get('charge')),self.value('level'),
-                self.value('volume'),self.value('profile'),self.value('stick'),self.value('theme'),'v0.10']
+                self.value('volume'),self.value('profile'),self.value('stick'),self.value('theme'),'New  '+self.update_version if self.update_version else 'v'+self.version]
 
     def rows(self):
         m=self.metrics
@@ -186,11 +194,11 @@ class Home:
             [('volume','Volume',self.value('volume')),('silence','Mute volume','Set to 0%')],
             [('profile','Panel profile',self.value('profile')),('','LCD frame limit',('15','30','60')[self.prefs['profile']]+' fps'),
              ('','CPU temperature',temperature(m.get('temp'))),('','CPU load',percent(self.average())),('monitor','System monitor','Open >')],
-            [('swap','A / B in FlipCTL',self.value('swap')),('xy','X / Y in FlipCTL',self.value('xy')),
+            [('guard','D-pad filter',self.value('guard')),('swap','A / B in FlipCTL',self.value('swap')),('xy','X / Y in FlipCTL',self.value('xy')),
              ('stick','Desktop pointer speed',self.value('stick')),('rumble','Haptic feedback',self.value('rumble')),('pulse','Test vibration','Pulse')],
             [('theme','HOME palette',self.value('theme')),('tone','LCD tone',self.value('tone')),('animations','Animations',self.value('animations')),
              ('aquarium','Aquarium screensaver',switch(self.status[6])),('idle','Start aquarium after',self.value('idle'))],
-            [('updates','Software updates','v0.10 >'),('storage','Storage & cache',m.get('free','--')+' free'),
+            [('updates','Software updates',('New  '+self.update_version if self.update_version else 'v'+self.version)+' >'),('storage','Storage & cache',m.get('free','--')+' free'),
              ('monitor','Diagnostics','Open >'),('logs','Panel log','Open >'),('restart','Restart FlipCTL','Restart >'),('reset','Restart session','Recovery >')],
             [('', 'Storage free',m.get('free')),('','Total space',m.get('total')),('clean','Delete old OTA packages',hw.size(getattr(self,'cache',0)))]
         ][self.category]
@@ -342,6 +350,7 @@ class Home:
             self.confirm=None
             if k=='ok':cb()
             return
+        if k=='updates':self.task('updates');return
         if k=='close':self.close();return
         if k=='back':
             if self.history:
@@ -407,8 +416,22 @@ class Home:
         return True
     def keyboard(self,win,event):
         key={'Escape':'back','Return':'ok','Up':'up','Down':'down','Left':'left','Right':'right','F10':'close','x':'x','y':'y'}.get(Gdk.keyval_name(event.keyval))
-        if key:self.press(key)
+        down=event.type==Gdk.EventType.KEY_PRESS
+        for edge in self.buttons.change(('gtk',event.hardware_keycode),key if down else None):
+            self.edge(*edge)
         return True
+
+    def check_updates(self):
+        if self.status[4] or 'catalog' in self.busy:return
+        def check():
+            if now()>=self.check_at and time.time()-feed.last_ok()>600:
+                try:return feed.refresh()
+                except Exception:pass
+            return nx.index()
+        def checked(entries):
+            self.update_version=feed.newer(entries,self.version)
+            self.check_at=now()+90
+        self.async_job('catalog',check,checked)
 
     def show(self,page):
         self.single=0
@@ -423,6 +446,7 @@ class Home:
             self.thumbs[self.status[0]]=scaled(self.backdrop)
         self.sample()
         self.goto(page)
+        self.check_updates()
         self.read_hw()
         self.radio_at=now()+5
         self.prev_window=None
@@ -442,6 +466,7 @@ class Home:
         if self.prev_window and not task:
             try:self.prev_window.activate(GdkX11.x11_get_server_time(self.win.get_window()))
             except Exception:pass
+        self.buttons.forget('gtk')
         self.win.hide()
         self.win.get_display().sync()
         self.page=''
@@ -474,9 +499,9 @@ class Home:
         try:
             data=os.read(fd,24*128)
             if not data:raise OSError()
-            for _,_,kind,c,v in struct.iter_unpack('llHHi',data):
+            for sec,usec,kind,c,v in struct.iter_unpack('llHHi',data):
                 if kind==0 and c==3:self.buttons.forget(fd);self.hold=None
-                for edge in self.buttons.pad(fd,kind,c,v,KEYS):self.edge(*edge)
+                for edge in self.buttons.pad(fd,kind,c,v,KEYS,sec+usec/1e6):self.edge(*edge)
         except BlockingIOError:pass
         except OSError:
             self.devices.pop(path,None)

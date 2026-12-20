@@ -14,9 +14,15 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.10 · HOME and Control Center](https://github.com/aifadetri/flopaNX/releases/tag/v0.10)
+## [0.10.1 · D-pad and update checks](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.1)
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.10**. Press **A** to review and **A** again to install. If 0.9.2 still appears first, wait a minute and press **Y** to refresh. The update restarts the interface and closes any terminal or desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.10.1**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+
+**Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
+
+HOME checks for new signed releases when opened. Tap the notice to review an update. **Y** in Updates requests a fresh catalog. On a failed or stale response the picker makes up to three attempts and keeps the last verified list. **Last verified** uses the console clock.
+
+### HOME and Control Center
 
 | Tap HOME · Quick settings | Hold HOME · Control Center |
 |:---:|:---:|
@@ -64,9 +70,9 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.10** |
+| Already on 0.7 or later | **+ → Updates → 0.10.1** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.10 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.10.1 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -117,10 +123,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Thirteen compatible frontend versions</strong> · 0.1 to 0.10</summary>
+<summary><strong>Fourteen compatible frontend versions</strong> · 0.1 to 0.10.1</summary>
 
 | Version | Interface |
 |---|---|
+| 0.10.1 | D-pad filtering, signed update checks and HOME notifications |
 | 0.10 | HOME, Control Center, task manager and system monitor |
 | 0.9.2 | Terminal launch, resume and keyboard focus after Desktop mode |
 | 0.9.1 | D-pad navigation and mirrored input fixes |
@@ -143,11 +150,11 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Testing** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. On an ARM64 snapshot, a Linux virtual controller sending both D-pad buttons and hat events reproduced the double step in 0.9. The same input moved exactly one tile in 0.9.1. In 0.9.2 the terminal opened by controller and touch and retained the same shell across a Desktop mode round trip. In 0.10 we switched sessions, confirmed and cancelled task termination and recovered from a stopped panel using the separate HOME process in an ARM64 snapshot. Physical testing of 0.10 is pending. Run the [controller tests](tests/test_controls.py) with `python3 -m unittest discover -s tests`.
+**Testing** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. On an ARM64 snapshot, a Linux virtual controller sending both D-pad buttons and hat events reproduced the double step in 0.9. The same input moved exactly one tile in 0.9.1. In 0.9.2 the terminal opened by controller and touch and retained the same shell across a Desktop mode round trip. In 0.10 we switched sessions, confirmed and cancelled task termination and recovered from a stopped panel using the separate HOME process in an ARM64 snapshot. In 0.10.1 we replayed a D-pad signal with matching keyboard events in HOME, the quick menu, the catalog, the version picker and FlipCTL. Physical testing of 0.10.1 is pending. Run the [controller tests](tests/test_controls.py) with `python3 -m unittest discover -s tests`.
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.10 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.10.1 panel, desktop, terminal, editor and sample Python app.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.

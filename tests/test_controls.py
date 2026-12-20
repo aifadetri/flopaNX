@@ -56,3 +56,38 @@ class InputTests(unittest.TestCase):
                 self.assertEqual(list_step(8,key,24,size),8+delta)
                 self.assertEqual(list_step(0,key,0,size),0)
                 self.assertEqual(list_step(0,key,1,size),0)
+
+class MirrorTests(unittest.TestCase):
+    def setUp(self):
+        self.now=4.0
+        self.state=ControlState(lambda: self.now)
+        self.pad=(5,1,545)
+
+    def test_late_mirrors_in_both_processes(self):
+        for mirror in [('gtk',116),('sdl',81),(42,3,17)]:
+            self.assertEqual(self.state.change(self.pad,'down'),[('down',True)])
+            self.state.change(self.pad,None)
+            self.now+=.055
+            self.assertEqual(self.state.change(mirror,'down'),[])
+            # A second pad press still registers before the mirror releases.
+            self.assertEqual(self.state.change(self.pad,'down'),[('down',True)])
+            self.assertEqual(self.state.change(mirror,None),[])
+            self.assertEqual(self.state.change(self.pad,None),[('down',False)])
+
+    def test_keyboard_remains_available(self):
+        self.state.change(self.pad,'down')
+        self.state.change(self.pad,None)
+        self.now+=.18
+        self.assertEqual(self.state.change(('gtk',116),'down'),[('down',True)])
+
+    def test_hardware_bounce_and_strict_mode(self):
+        for strict,expected in [(False,[('down',True)]),(True,[])]:
+            c=ControlState()
+            c.strict=strict
+            self.assertEqual(c.change(self.pad,'down',3),[('down',True)])
+            c.change(self.pad,None,3.008)
+            self.assertEqual(c.change(self.pad,'down',3.015),[])
+            c.change(self.pad,None,3.017)
+            self.assertEqual(c.change(self.pad,'down',3.080),expected)
+            c.change(self.pad,None,3.101)
+            self.assertEqual(c.change(self.pad,'down',3.250),[('down',True)])

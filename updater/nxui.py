@@ -1,6 +1,6 @@
 """Embedded release browser. The panel retains its window, stream, and input devices."""
 import cairo, ctypes as C, os, queue, struct, threading, time
-import nx
+import nx,feed
 
 orange,paper,mute,slate,ink=0xff881c,0xfff8e9,0xc3b5a5,0x332e2b,0x171513
 import html, json, re, urllib.request, unicodedata
@@ -16,6 +16,7 @@ HISTORY={
     '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
     '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
     '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.10.1':'D-pad input filtering, fresh signed catalogs with retries, last check time and a HOME update notice.',
     '0.10':'Press HOME for quick settings, hold for Control Center or double tap for tasks. Hold + to open the system monitor.',
     '0.9.2':'Fixes terminal launch and resume after Desktop mode. Press B to cancel startup or A to retry a failed launch.',
     '0.9.1':'One D-pad press moves one item. Fixes mirrored buttons and keeps focus inside the quick menu grid.',
@@ -131,6 +132,7 @@ def show(g):
     online=confirm=installing=False
     checking=True
     note='Checking GitHub Releases…'
+    last_checked=feed.last_label()
     notice=nx.CACHE/'notice'
     warning=''
     if notice.exists():
@@ -143,7 +145,7 @@ def show(g):
             if install:
                 nx.stage(*install,progress)
                 q.put(('done',None))
-            else:q.put(('list',nx.refresh(progress)))
+            else:q.put(('list',feed.refresh(lambda n:q.put(('attempt',n)))))
         except Exception as exc:
             print('flopaNX OTA',type(exc).__name__,str(exc)[:180])
             q.put(('error' if install else 'offline',type(exc).__name__))
@@ -272,7 +274,8 @@ def show(g):
         if not cached and not online:title='REFRESH TO DOWNLOAD'
         btn('ok',title,480,455,491,79,True,24)
         btn('details','X   NOTES',985,455,227,79,False,23)
-        text(455,612,warning or note,22,orange if not online else paper,787,False,False)
+        text(456,589,warning or note,21,orange if not online else paper,780,False,False)
+        text(456,626,'Last verified   '+last_checked,20,mute,780,False,False)
         text(39,684,'D-PAD   Choose version       A   Select       X   Notes       B   Back       Y   Refresh',21,mute)
     layer=g['check'](op('CreateTexture',P,P,I,I,I,I)(ren,0x16362004,1,1280,720))
     logical=op('RenderSetLogicalSize',I,P,I,I)
@@ -305,6 +308,9 @@ def show(g):
             while not q.empty():
                 kind,data=q.get()
                 dirty=True
+                if kind=='attempt' and not (installing or confirm):
+                    note=f'Checking GitHub Releases...  {data} / 3'
+                    continue
                 if kind=='notes':
                     notes_loading=False
                     fetched=set(data)
@@ -319,6 +325,7 @@ def show(g):
                     note=f'{received//1024} / {total_size//1024} KB' if total_size else f'{received//1024} KB'
                 if kind in ('list','offline'):
                     checking=False
+                    if kind=='list':last_checked=feed.last_label()
                     if confirm or installing:
                         if not installing:note='Using the local copy for this installation.'
                         continue

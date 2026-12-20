@@ -16,6 +16,7 @@ base_mapping=mapping.copy()
 def apply_prefs(data):
     global prefs,tint,lut,dirty,ambient
     prefs=systeminfo.settings(data)
+    controls_state.strict=bool(prefs['guard'])
     mapping.update(base_mapping)
     if prefs['swap']:mapping[304],mapping[305]='ok','back'
     if prefs['xy']:mapping[307],mapping[308]='view','run'
@@ -112,6 +113,7 @@ def home_tick():
             last_action=now()
             home_plus=None
             if home_active:
+                controls_state.forget('sdl')
                 for k in list(held):original_event(k,False)
                 if mouse:mouse.reset()
             else:
