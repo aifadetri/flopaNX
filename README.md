@@ -2,13 +2,13 @@
 
 # flopaNX
 
-**FlipCTL on a Nintendo Switch Lite running Linux**
+**FlipCTL on Nintendo Switch running Linux**
 
 [Get v0.7](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) · [Update guide](#switch-versions) · [On the console](#on-the-console) · [Verification](VERIFY.md)
 
-<img src="media/hero.png" width="100%" alt="flopaNX on a yellow Switch Lite with the Wi-Fi Scanner dolphin on the orange FlipCTL display">
+<img src="media/hero.png" width="100%" alt="flopaNX on a yellow Switch with the Wi-Fi Scanner dolphin on the orange FlipCTL display">
 
-<sub><a href="media/scanner-dolphin.png">Wi-Fi Scanner screenshot</a> from a flopaNX ARM64 simulation · <a href="https://www.nintendo.com/jp/hardware/switch/lite/">Switch Lite render by Nintendo</a></sub>
+<sub><a href="media/scanner-dolphin.png">Wi-Fi Scanner screenshot</a> from a flopaNX ARM64 simulation · <a href="https://www.nintendo.com/jp/hardware/switch/lite/">Console render by Nintendo</a></sub>
 
 </div>
 
@@ -16,14 +16,16 @@ Use the D-pad to explore FlipCTL, switch to a Linux desktop, write a Python app,
 
 > **Requirements** · An existing flopaNX installation with the 0.6 Linux base and FlipCTL build 862. The release includes the 0.7 upgrade for that base. A stock Switch cannot boot these files. This project does not ship a complete OS image.
 
+**Model compatibility** · flopaNX targets the first-generation Nintendo Switch family. [Switchroot Linux](https://wiki.switchroot.org/wiki) supports the full family. Earlier flopaNX builds ran on the handheld-only model shown below. Boot and Joy-Con input on the original (V1), revised (V2) and OLED consoles still need testing.
+
 ## On the console
 
 <table>
 <tr>
-<td width="55%"><img src="media/hardware.jpg" alt="Yellow Switch Lite showing the Wi-Fi Scanner dolphin in FlipCTL"></td>
+<td width="55%"><img src="media/hardware.jpg" alt="Yellow Switch showing the Wi-Fi Scanner dolphin in FlipCTL"></td>
 <td>
 
-**On a Switch Lite**
+**Running on Nintendo Switch**
 
 The dolphin is showing a WPS warning in Wi-Fi Scanner. This photo was taken on a real console running FlipCTL through flopaNX.
 
