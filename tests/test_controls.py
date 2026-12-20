@@ -143,3 +143,39 @@ class FlipCTLTests(unittest.TestCase):
         self.assertEqual(self.pad.change(self.b,'ok'), [('ok',True)])
         self.assertEqual(self.pad.forget(3), [('ok',False)])
         self.assertEqual(self.pad.change((4,1,305),'back'), [('back',True)])
+
+
+class MenuLayoutTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 5.0
+        self.pad = PanelControls(lambda: True, lambda: self.now)
+
+    def tap(self, code, buttons):
+        return [edge for v in (1,2,0) for edge in
+                self.pad.pad(3,1,code,v,buttons,self.now)]
+
+    def test_quick_menu_layout_everywhere(self):
+        # Even a stale per-view dictionary must not reverse the shared layout.
+        for buttons in ({}, {304:'ok',305:'back'}, {304:'back',305:'ok'}):
+            self.assertEqual(self.tap(305,buttons), [('ok',True),('ok',False)])
+            self.assertEqual(self.tap(304,buttons), [('back',True),('back',False)])
+
+    def test_alternate_driver_and_change_while_held(self):
+        self.assertEqual(self.pad.pad(3,1,305,1,{}), [('ok',True)])
+        self.pad.alternate = True
+        self.assertEqual(self.pad.pad(3,1,305,0,{}), [('ok',False)])
+        self.assertEqual(self.tap(304,{}), [('ok',True),('ok',False)])
+        self.assertEqual(self.tap(305,{}), [('back',True),('back',False)])
+
+    def test_one_confirm_in_picker_and_home(self):
+        for mirror in (('gtk',36),('sdl',40)):
+            self.now += .5
+            self.assertEqual(self.pad.change(mirror,'ok'), [])
+            self.now += .02
+            self.assertEqual(self.tap(305,{}), [('ok',True),('ok',False)])
+            self.assertEqual(self.pad.change(mirror,None), [])
+            self.now += .04
+            self.assertEqual(self.pad.change(mirror,'ok'), [])
+            self.assertEqual(self.pad.change(mirror,None), [])
+            self.now += .2
+            self.assertEqual(self.pad.flush(), [])

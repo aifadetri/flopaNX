@@ -8,16 +8,16 @@ gi.require_version('GdkX11','3.0')
 gi.require_version('Wnck','3.0')
 from gi.repository import Gtk,Gdk,GdkX11,GdkPixbuf,GLib,Wnck
 import psutil
-from controls import ControlState
+from controls import PanelControls
 import systeminfo as hw
 import feed,nx
 from homeview import View,percent,temperature,power,switch
 now=time.monotonic
-KEYS={316:'home',102:'home',172:'home',125:'home',315:'plus',305:'ok',304:'back',307:'x',308:'y',
+KEYS={316:'home',102:'home',172:'home',125:'home',315:'plus',307:'x',308:'y',
       544:'up',545:'down',546:'left',547:'right',103:'up',108:'down',105:'left',106:'right',310:'left',311:'right'}
 CHOICES={'guard':['Adaptive','Strict'],'profile':['Eco','Balanced','Fast'],'timeout':['Off','1 min','3 min','5 min','10 min'],
          'theme':['Amber','Mint','Honey'],'stick':['Slow','Normal','Fast'],'idle':['30 sec','1 min','3 min'],
-         'tone':['Orange','Mono','Mint'],'swap':['Standard','Swapped'],'xy':['Standard','Swapped']}
+         'tone':['Orange','Mono','Mint'],'ab_layout':['Switch','Alternate'],'xy':['Standard','Swapped']}
 MODES={'level':hw.light,'volume':hw.volume,'wifi':hw.wifi_radio,'bt':hw.bluetooth}
 x=C.CDLL('libX11.so.6')
 x.XOpenDisplay.argtypes=[C.c_char_p]
@@ -37,15 +37,16 @@ def scaled(pix):
 class Home:
     def __init__(self):
         self.prefs=load_settings()
-        self.version=os.environ.get('NX_VERSION','0.10.2')
+        self.version=os.environ.get('NX_VERSION','0.10.3')
         self.update_version=None
         self.check_at=0
         self.parent=os.getppid()
         self.pipe=socket.socket(fileno=int(sys.argv[1]))
         self.pipe.setblocking(False)
         self.devices={}
-        self.buttons=ControlState()
+        self.buttons=PanelControls(lambda: bool(self.devices) and bool(self.page))
         self.buttons.strict=bool(self.prefs['guard'])
+        self.buttons.alternate=bool(self.prefs['ab_layout'])
         self.hold=None
         self.single=0
         self.page=''
@@ -126,6 +127,7 @@ class Home:
 
     def save(self):
         self.buttons.strict=bool(self.prefs['guard'])
+        self.buttons.alternate=bool(self.prefs['ab_layout'])
         try:
             hw.CONFIG.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
             temp=hw.CONFIG.with_suffix('.tmp')
@@ -194,7 +196,7 @@ class Home:
             [('volume','Volume',self.value('volume')),('silence','Mute volume','Set to 0%')],
             [('profile','Panel profile',self.value('profile')),('','LCD frame limit',('15','30','60')[self.prefs['profile']]+' fps'),
              ('','CPU temperature',temperature(m.get('temp'))),('','CPU load',percent(self.average())),('monitor','System monitor','Open >')],
-            [('guard','D-pad filter',self.value('guard')),('swap','A / B in FlipCTL',self.value('swap')),('xy','X / Y in FlipCTL',self.value('xy')),
+            [('guard','D-pad filter',self.value('guard')),('ab_layout','A / B in all menus',self.value('ab_layout')),('xy','X / Y in FlipCTL',self.value('xy')),
              ('stick','Desktop pointer speed',self.value('stick')),('rumble','Haptic feedback',self.value('rumble')),('pulse','Test vibration','Pulse')],
             [('theme','HOME palette',self.value('theme')),('tone','LCD tone',self.value('tone')),('animations','Animations',self.value('animations')),
              ('aquarium','Aquarium screensaver',switch(self.status[6])),('idle','Start aquarium after',self.value('idle'))],
@@ -521,6 +523,7 @@ class Home:
             try:
                 fd=os.open(path,os.O_RDONLY|os.O_NONBLOCK)
                 self.devices[path]=fd
+                self.buttons.register(fd,Path("/sys/class/input",Path(path).name,"device"))
                 GLib.io_add_watch(fd,GLib.IO_IN|GLib.IO_ERR|GLib.IO_HUP,self.pad,path)
             except OSError:pass
 
@@ -539,6 +542,7 @@ class Home:
                     self.prefs['tone']=msg['tone']
                     self.save()
                 if 'open' in msg:self.show(msg['open'])
+            for edge in self.buttons.flush():self.edge(*edge)
             if t>=self.scan_at:self.scan();self.scan_at=t+2
             if self.hold is not None and t-self.hold>=.58:
                 self.hold=None

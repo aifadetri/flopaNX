@@ -42,3 +42,11 @@ class HomeTests(unittest.TestCase):
             self.assertEqual((b['charge'],b['watts'],b['remaining']),(50,4,'~2h 30m'))
             (d/'current_now').write_text('0')
             self.assertEqual(hw.battery()['remaining'],'--')
+
+    def test_old_flipctl_swap_is_retired(self):
+        for old in (0,1):
+            prefs = hw.settings({'swap':old,'guard':1,'xy':1,'animations':0})
+            self.assertNotIn('swap',prefs)
+            self.assertEqual(prefs['ab_layout'],0)
+            self.assertEqual((prefs['guard'],prefs['xy'],prefs['animations']),(1,1,0))
+        self.assertEqual(hw.settings({'ab_layout':1})['ab_layout'],1)

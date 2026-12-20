@@ -82,10 +82,32 @@ class ControlState:
 class PanelControls(ControlState):
     """Prefer the physical Switch buttons over keyboard and virtual copies."""
     LEAD = .060
+    # Keep the original + menu layout everywhere, including FlipCTL and HOME.
+    DEFAULT_OK = 305
+    DEFAULT_BACK = 304
+
+    def pad(self, fd, kind, code, value, buttons, stamp=None):
+        if kind == 1 and code in (self.DEFAULT_OK, self.DEFAULT_BACK):
+            if value not in (0,1):
+                return []
+            ok = self.DEFAULT_BACK if self.alternate else self.DEFAULT_OK
+            action = 'ok' if code == ok else 'back'
+            return self.change((fd,kind,code),action if value else None,stamp)
+        return super().pad(fd,kind,code,value,buttons,stamp)
+
+    def register(self, fd, node):
+        if 'virtual' not in node.resolve().parts:
+            try:
+                bits = int(''.join((node/'capabilities/key').read_text().split()),16)
+                if bits & (3 << 304):
+                    self.physical.add(fd)
+            except (ValueError,OSError):
+                pass
 
     def __init__(self, active, clock=time.monotonic):
         super().__init__(clock)
         self.active = active
+        self.alternate = False
         self.physical = set()
         self.pending = []
         self.owner = None
@@ -93,9 +115,9 @@ class PanelControls(ControlState):
 
     def change(self, source, key, stamp=None):
         fd = source[0]
-        # Delay only potential mirrors. Escape can precede BTN_EAST and
+        # Delay only potential mirrors. Escape can precede A and
         # otherwise send FlipCTL from Menu to Idle before OK gets there.
-        face = source[1:] in ((1,304), (1,305))
+        face = source[1:] in ((1,self.DEFAULT_BACK), (1,self.DEFAULT_OK))
         if key is None:
             if source in self.pressed:
                 if fd == self.owner and self.pressed[source] in ('ok','back'):

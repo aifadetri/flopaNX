@@ -119,7 +119,7 @@ pixel_ptr=C.addressof(C.c_char.from_buffer(pixels))
 lut=palette(True)
 tint=True
 mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',15:'appsw',
-         304:'back',305:'ok',307:'run',308:'view',310:'esc',311:'edit',312:'ptt',313:'power',314:'appsw',315:'menu',
+         307:'run',308:'view',310:'esc',311:'edit',312:'ptt',313:'power',314:'appsw',315:'menu',
          544:'up',545:'down',546:'left',547:'right'}
 keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
@@ -127,7 +127,7 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.10.2')
+version_label=os.environ.get('NX_VERSION','0.10.3')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -915,7 +915,7 @@ def original_event(k,d):
 # keyboard mirror. Dispatch only the first press and the last release.
 def native_input():
     return page=='live' and not (on_desk or term_visible or home_locked or home_active or aquarium)
-controls_state=PanelControls(lambda: bool(devices) and native_input())
+controls_state=PanelControls(lambda: bool(devices) and not (on_desk or home_active) and now()>=home_guard)
 pending_pad=deque()
 devices={}
 def dispatch(edges):
@@ -939,11 +939,7 @@ def scan():
             f=os.open(file,os.O_RDONLY|os.O_NONBLOCK)
             devices[file]=(f,False)
             node=Path('/sys/class/input',Path(file).name,'device')
-            if 'virtual' not in node.resolve().parts:
-                try:
-                    bits=int(''.join((node/'capabilities/key').read_text().split()),16)
-                    if bits & (3 << 304):controls_state.physical.add(f)
-                except (ValueError,OSError):pass
+            controls_state.register(f,node)
             print('input',name,file,flush=True)
         except OSError:pass
 def readpads():

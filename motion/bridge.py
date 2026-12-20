@@ -18,7 +18,7 @@ def apply_prefs(data):
     prefs=systeminfo.settings(data)
     controls_state.strict=bool(prefs['guard'])
     mapping.update(base_mapping)
-    if prefs['swap']:mapping[304],mapping[305]='ok','back'
+    controls_state.alternate=bool(prefs['ab_layout'])
     if prefs['xy']:mapping[307],mapping[308]='view','run'
     if mouse:mouse.speed=(.6,1,1.55)[prefs['stick']]
     tint=prefs['tone']==0
