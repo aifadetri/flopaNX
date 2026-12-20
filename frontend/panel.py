@@ -3,6 +3,7 @@
 import ctypes as C, threading, time, struct, queue, os, sys, json, glob, subprocess
 from http.client import HTTPConnection, HTTPException
 import select
+import wifi
 from pathlib import Path
 now=time.monotonic
 test='--test' in sys.argv
@@ -43,10 +44,18 @@ def wait_input(timeout):
     if wake_r in select.select(inputs,[],[],timeout)[0]:
         try:os.read(wake_r,4096)
         except BlockingIOError:pass
-def conn(timeout=2):return HTTPConnection('127.0.0.1',8899,timeout=timeout)
+# The signed .nx packer inlines both adapters and the scene data here.
+# @motion
+def conn(timeout=2):return HTTPConnection('127.0.0.1',port,timeout=timeout)
 def stream():
-    global ready,frames
+    global ready,frames,port,engine_issue
+    prepare24()
     while True:
+        if port==8898 and backend.poll() is not None:
+            print('FlipCTL 24 stopped, switching back to 862',flush=True)
+            engine_issue=True
+            port=8899
+            os.environ.pop('FLOPANX_CTL',None)
         c=conn(12)
         try:
             c.request('GET','/stream')
@@ -83,7 +92,7 @@ def send():
             if res.status==200 and res.read().strip()==b'ok':sent+=1
         except (OSError,HTTPException):pass
         finally:c.close()
-for fun in (stream,send): threading.Thread(target=fun,daemon=True).start()
+
 def battery():
     for path in glob.glob('/sys/class/power_supply/*/capacity'):
         try:
@@ -103,7 +112,7 @@ mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',1
          544:'up',545:'down',546:'left',547:'right'}
 keyboard={67:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
-import cairo, wifi, math
+import cairo, math
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
 pref=Path.home()/'.flopa-device'
@@ -174,7 +183,7 @@ def drawcase():
     ctx.set_source_surface(photo,0,0)
     ctx.paint()
     ctx.restore()
-    text(42,47,'flopaNX  /  0.7',21,orange)
+    text(42,47,'flopaNX  /  0.8',21,orange)
     text(1150,47,battery(),23,paper,105,True)
     btn('wifi','WI-FI',36,626,180,69,False,24)
     btn('apps','CATALOG',232,626,215,69,False,24)
@@ -184,7 +193,7 @@ def drawcase():
     for k,x,y,w,h in areas:
         hit(k,x*1280-2,22+y*675-4,w*1280+4,h*675+8)
 def controls():
-    top('flopaNX   /   0.7')
+    top('flopaNX   /   0.8     ·     FlipCTL '+('24' if port==8898 else '862  (fallback)'))
     for k,title,x,y in [('up','▲',166,127),('left','◀',36,241),('ok','OK',166,241),('right','▶',296,241),('down','▼',166,355)]:
         btn(k,title,x,y,120,104,k=='ok',31)
     for i,(k,title) in enumerate([('wifi','WI-FI'),('apps','CATALOG'),('case','FULL LCD' if case else 'FLIPPER VIEW'),('tone','LCD TONE'),('back','BACK'),('appsw','SWITCH APP')]):
@@ -192,7 +201,9 @@ def controls():
     btn('shell','>_  TERMINAL',462,355,250,104,True,23)
     btn('desktop','DESKTOP',726,355,250,104,True,23)
     btn('off','TAP AGAIN' if confirm else 'SHUT DOWN',990,355,250,104,bool(confirm),23)
-    btn('ota','UPDATES',985,470,255,67,False,22)
+    btn('ocean','AQUARIUM',462,470,250,67,False,22)
+    btn('ambient','IDLE   '+('ON' if ambient else 'OFF'),726,470,250,67,ambient,22)
+    btn('ota','UPDATES',990,470,250,67,False,22)
     text(39,516,'FLIPPER BUTTONS',19,mute)
     for i,k in enumerate(['esc','view','power','edit','run']):
         btn(k,k.upper(),36+244*i,550,231,124)
@@ -202,6 +213,9 @@ def listing():
     top('WI-FI' if wireless else 'APPS   /   '+('INSTALLED' if page=='installed' else 'CATALOG'))
     btn('refresh','RESCAN' if wireless else 'REFRESH',802,21,165,65,False,21)
     text(42,124,note or ('Choose a network' if wireless else 'Official FlipCTL catalog'),25,orange if busy else mute,1190,False,False)
+    if busy:
+        box(36,147,1208,5,slate,2)
+        box(36+int(1030*(1-math.cos(now()*3))*.5),147,178,5,orange,2)
     for j,item in enumerate(data[index:index+5]):
         y=168+j*86
         if wireless:
@@ -251,22 +265,37 @@ def refresh_layer():
         hit('menu',0,0,1280,245)
     bg.flush()
     if update(layer,None,C.addressof(C.c_char.from_buffer(bg.get_data())),5120)<0:raise RuntimeError(err())
+def paint_lcd(buf,dst):
+    pixels[0::4]=buf.translate(lut[0])
+    pixels[1::4]=buf.translate(lut[1])
+    pixels[2::4]=buf
+    if update(tex,None,pixel_ptr,1024)<0:raise RuntimeError(err())
+    copy(ren,tex,None,dst)
+
 def draw(redraw):
-    if redraw:
+    if aquarium:
+        buf=ocean.render(startup)
+        paint_lcd(buf,screen if case else None)
+        if case:
+            if redraw:refresh_layer()
+            copy(ren,layer,None,None)
+    elif redraw:
         if page!='live' or case or not ready:refresh_layer()
         else:targets.clear()
-    if page=='live' and ready:
-        # One snapshot and native table-based channel conversions. No per-pixel Python.
-        buf=frame[:]
-        pixels[0::4]=buf.translate(lut[0])
-        pixels[1::4]=buf.translate(lut[1])
-        pixels[2::4]=buf
-        if update(tex,None,pixel_ptr,1024)<0:raise RuntimeError(err())
-        copy(ren,tex,None,screen if case else None)
-    if page!='live' or case or not ready:copy(ren,layer,None,None)
+    if not aquarium:
+        if page=='live' and ready:
+            paint_lcd(frame[:],screen if case else None)
+        if page!='live' and now()<slide_end:
+            # Move the cached surface, keeping text sharp and the event loop live.
+            delta=int(42*((slide_end-now())/.14)**3)
+            op('SetRenderDrawColor',I,P,I,I,I,I)(ren,23,21,19,255)
+            op('RenderClear',I,P)(ren)
+            copy(ren,layer,None,(I*4)(0,delta,1280,720))
+        elif page!='live' or case or not ready:copy(ren,layer,None,None)
     present(ren)
-    if ready and 'NX_READY' in os.environ:Path(os.environ.pop('NX_READY')).touch()
+    if (ready or (startup and not engine_done and now()-ocean.start>15)) and 'NX_READY' in os.environ:Path(os.environ.pop('NX_READY')).touch()
 def tap(x,y):
+    if aquarium:return 'ok'
     for k,l,u,w,h in targets:
         if l<=x<l+w and u<=y<u+h:return k
     if page=='live' and not case:
@@ -385,7 +414,10 @@ def term_state():
 import zlib
 def desktop_target(key):
     if not ready:return False
-    if key=='run':x,y,w,h,crc=211,133,40,9,0x62764610
+    if port==8898:
+        if key not in ('ok','run'):return False
+        x,y,w,h,crc=25,28,110,14,0xae572ba4
+    elif key=='run':x,y,w,h,crc=211,133,40,9,0x62764610
     elif key=='ok':x,y,w,h,crc=25,28,110,14,0x07a6a18b
     else:return False
     label=b''.join(frame[i*256+x:i*256+x+w] for i in range(y,y+h))
@@ -475,12 +507,42 @@ def nx_target():
     import zlib
     def crc(x,y,w,h):
         return zlib.crc32(b''.join(frame[i*256+x:i*256+x+w] for i in range(y,y+h)))
+    if port==8898:
+        # Settings > System, English, with or without the OS Profiles row.
+        return ready and crc(3,14,79,11)==0x0f40a8f4 and any(
+            crc(6,y,109,14)==0x29b7f6b7 for y in range(30,124,21))
     # FlipCTL 862: Settings breadcrumb and the bold, selected Update FlipperOS.
     return ready and crc(3,14,46,11)==0x99a50294 and any(
         crc(24,y,106,14)==0xfb43d8b6 for y in range(31,130,21))
 
 def event(k,d):
-    global dirty
+    global dirty,ambient,aquarium,startup,page,last_action
+    if not k:return
+    last_action=now()
+    if aquarium:
+        if startup and not engine_done:
+            if d and k=='back':abandon.set()
+            return
+        if not startup and k in ('left','right'):
+            ocean.speed=({'left':78,'right':-78}[k] if d else 0)
+            ocean.next=0
+            return
+        if d:
+            aquarium=startup=False
+            dirty=True
+            if k=='menu':original_event(k,True)
+        return
+    if d and k=='ambient':
+        ambient=not ambient
+        try:
+            if ambient:no_idle.unlink(missing_ok=True)
+            else:no_idle.touch()
+        except OSError:pass
+        dirty=True
+        return
+    if d and k=='ocean':
+        enter_ocean()
+        return
     live=globals().get('page','live')=='live' and not globals().get('overlay')
     if d and not globals().get('on_desk') and not globals().get('term_visible') and (
         k=='ota' or (k=='ok' and live and nx_target())):
@@ -600,6 +662,34 @@ def readpads():
             if on_desk and mouse:mouse.reset()
             os.close(fd);del devices[file]
             for k in list(held):event(k,False)
+def enter_ocean():
+    global dirty,page,aquarium
+    for k in list(held):original_event(k,False)
+    page='live'
+    ocean.reset()
+    aquarium=dirty=True
+
+def at_home():
+    # Static CPU widget on the native animated Desktop idle screen only.
+    return port==8898 and zlib.crc32(b''.join(frame[i*256+167:i*256+234] for i in range(42,52)))==0xda7510b9
+
+no_idle=Path.home()/'.flopanx-no-idle'
+ambient=not no_idle.exists()
+ocean=Ocean()
+startup=aquarium=True
+last_action=now()
+pulse=0
+last_page='live'
+slide_end=0
+slide_frame=0
+# Terminals opened by this session must send Python scripts to the same
+# runtime as the editor. The system-wide 0.7 command remains unchanged.
+cli=runtime/'flopa-run'
+cli.write_text(Path('/usr/local/bin/flopa-run').read_text().replace(
+    "sys.path.insert(0,'/usr/local/share/flopa')","sys.path.insert(0,"+repr(str(runtime))+")"))
+cli.chmod(0o700)
+os.environ['PATH']=str(runtime)+os.pathsep+os.environ.get('PATH','/usr/bin:/bin')
+for fun in (stream,send):threading.Thread(target=fun,daemon=True).start()
 ev=C.create_string_buffer(64)
 nextscan=0
 prev=-1
@@ -647,10 +737,28 @@ while True:
     if term_visible:
         wait_input(.018)
         continue
-    if dirty or (page=='live' and prev!=frames):
+    if startup and ready and now()-ocean.start>(3.6 if engine_issue else 1.8):
+        startup=aquarium=False
+        last_action=now()
+        dirty=True
+    if not aquarium and ambient and ready and page=='live' and not held and now()-last_action>60:
+        if at_home():enter_ocean()
+        else:last_action=now()
+    if busy and page in ('wifi','apps','installed') and now()>pulse:
+        pulse=now()+.07
+        dirty=True
+    if page!=last_page:
+        last_page=page
+        slide_end=now()+.14 if page!='live' else 0
+        dirty=True
+    slide=bool(slide_end and now()>=slide_frame)
+    if slide:
+        slide_frame=now()+.02
+        if now()>=slide_end:slide_end=0
+    if dirty or slide or (aquarium and now()>=ocean.next) or (not aquarium and page=='live' and prev!=frames):
         # Remember the frame we actually painted. A frame received during
         # SDL_RenderPresent must not be discarded.
         shown=frames
         draw(dirty or prev==-1)
         dirty=False;prev=shown
-    wait_input(.004 if not devices else .008)
+    wait_input(.018 if aquarium else (.004 if not devices else .008))

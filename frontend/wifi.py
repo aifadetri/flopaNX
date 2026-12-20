@@ -130,12 +130,14 @@ def request(a):
         return nm('connection','modify','id',a[2],*a[3:])
     raise Problem('Unsupported request')
 
+engine24=None
 def from_flipctl(conn):
     pid,uid,_=struct.unpack('3i',conn.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
     if uid!=os.getuid():return False
     for _ in range(4):
         proc=Path('/proc')/str(pid)
         if (proc/'exe').samefile('/opt/flopa/usr/bin/flipctl'):return True
+        if engine24 and (proc/'exe').samefile(engine24):return True
         pid=int((proc/'stat').read_text().rsplit(')',1)[1].split()[1])
     return False
 

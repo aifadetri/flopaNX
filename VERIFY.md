@@ -27,3 +27,7 @@ Continue only if the signature and checksums pass. The 0.6 boot environment appl
 The picker requests [catalog.nx](https://github.com/aifadetri/flopaNX/releases/latest/download/catalog.nx) and verifies its Ed25519 signature. Each entry specifies a version, release tag, title and SHA-256 digest. The launcher checks the selected package against its catalog entry and independently verifies its signature and version.
 
 Each .nx file begins with a 64-byte signature over the remaining zlib-compressed JSON bytes. The launcher accepts only the expected frontend filenames. It stores downloads under ~/.local/share/flopanx-updates and keeps the bundled versions available offline. A pending launch that fails before its first frame falls back to the previous working version.
+
+## FlipCTL 24
+
+The [0.8 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.8) has its own signed checksum list. Verify its files in a separate directory with the commands above. On first launch the signed panel checks the compressed download, verifies the original executable against the SHA-256 in [engine.py](motion/engine.py) and installs it under the desktop user's data directory. Later starts check the cached binary before launch. The adapters and scene assets are included in the signed panel itself. See [build details and licenses](motion/).

@@ -12,17 +12,27 @@
 
 </div>
 
-Use the D-pad to explore FlipCTL, switch to a Linux desktop, write a Python app, and run it back on the orange display. **flopaNX 0.7** adds a signed GitHub update feed. You can try an earlier interface and return to the latest one without rebooting Linux.
+Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## Get flopaNX 0.7
+## [0.8 · FlipCTL 24 and the animated aquarium](https://github.com/aifadetri/flopaNX/releases/tag/v0.8)
+
+| Animated Desktop profile | Aquarium |
+|:---:|:---:|
+| ![FlipCTL 24 home screen](media/desktop24.png) | ![Aquarium on flopaNX](media/aquarium08.png) |
+
+**Already running 0.7?** Connect to Wi-Fi, save your work and choose **+ → Updates → 0.8**. Press **A** twice. Keep Wi-Fi connected for the first 6.24 MB download. The interface restarts while Linux keeps running.
+
+Use **+ → Aquarium** to swim with the D-pad. Press A or B to return. The scene also plays after one idle minute on the animated computer screen. Toggle it with **+ → Idle**. [How the animation works and asset credits](motion/).
+
+## Install flopaNX
 
 | Starting point | What to use |
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 | **Settings → Update FlipperOS** in FlipCTL |
+| Already on 0.7 or later | **+ → Updates → 0.8** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.8 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -47,7 +57,7 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 
 | Handheld controls | Linux desktop |
 |:---:|:---:|
-| ![Quick controls](media/controls.png) | ![Desktop with pixel sunset](media/desktop.png) |
+| ![Quick controls](media/controls08.png) | ![Desktop with pixel sunset](media/desktop.png) |
 | **Edit a Python app** | **Run it in FlipCTL** |
 | ![Python editor](media/editor.png) | ![Counter app running in FlipCTL](media/demo.png) |
 
@@ -56,21 +66,22 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 **First time on 0.6?** Follow the [one-time upgrade instructions](https://github.com/aifadetri/flopaNX/releases/tag/v0.7). After that, use the console itself.
 
 1. Save your work. The panel restarts when switching versions, which can close its terminal and desktop windows.
-2. Open **Settings → Update FlipperOS** in the English FlipCTL menu. On 0.7 you can also use **+ → Updates**.
+2. Open **+ → Updates**. On FlipCTL 24 the menu path is **Settings → System → Update Flipper OS**. On 862 it is **Settings → Update FlipperOS**.
 3. Choose a version with the D-pad or touchscreen. Press **A** to review, then **A** again to install. **B** cancels before installation.
 4. To roll back, open the same menu and choose an older version.
 
 | 1 · FlipCTL Settings | 2 · flopaNX version picker |
 |:---:|:---:|
-| ![Selected Update FlipperOS row](media/settings.png) | ![Signed GitHub catalog](media/github.png) |
+| ![Selected Update Flipper OS row in build 24](media/settings24.png) | ![Signed GitHub catalog](media/github.png) |
 
-flopaNX recognizes the highlighted settings row in build 862 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
+flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Eight compatible frontend versions</strong> · 0.1 to 0.7</summary>
+<summary><strong>Nine compatible frontend versions</strong> · 0.1 to 0.8</summary>
 
 | Version | Interface |
 |---|---|
+| 0.8 | FlipCTL 24, animated aquarium and idle controls |
 | 0.7 | GitHub updates and version selector |
 | 0.6 | Desktop editor and Python apps |
 | 0.5 | Desktop and pointer controls |
@@ -88,12 +99,12 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Tested with the public feed** · On an ARM64 snapshot, the picker downloaded 0.6 from GitHub and returned to 0.7 in the same Linux session. Hardware testing of this update is still pending.
+**Tested with the public feed** · On an ARM64 snapshot, the picker downloaded 0.6 from GitHub and returned to 0.7 in the same Linux session. On the 0.7 base we also tested the 0.8 desktop, Python app and offline 0.8 → 0.7 → 0.8 switch. Physical testing of 0.8 is pending.
 
 ## Under the hood
 
-- [Frontend](frontend/) contains the 0.7 panel, desktop, terminal, editor and sample Python app.
-- [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher waits for the first rendered FlipCTL frame before accepting the change.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.8 panel, desktop, terminal, editor and sample Python app.
+- [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
 - [Report an issue](https://github.com/aifadetri/flopaNX/issues) with your version, the steps you took and what appeared on screen. Remove private details from screenshots.
 

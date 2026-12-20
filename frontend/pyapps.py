@@ -37,7 +37,8 @@ def run(path):
     if any(ch in inside for ch in ('\r','\n','\0')):raise ValueError('Invalid app name.')
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as conn:
         conn.settimeout(8)
-        conn.connect('/opt/flopa/home/user/.flopa-run/flipctl.sock')
+        run_dir='.flopa-24' if os.getenv('FLOPANX_CTL')=='24' else '.flopa-run'
+        conn.connect('/opt/flopa/home/user/'+run_dir+'/flipctl.sock')
         conn.sendall(('open '+inside+'\n').encode())
         reply=conn.makefile('rb').readline(4096).decode().strip()
     if not reply.startswith('ok '):raise ValueError(reply or 'FlipCTL did not reply.')
