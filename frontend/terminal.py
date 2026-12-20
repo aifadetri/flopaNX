@@ -1,8 +1,9 @@
 """Full-screen, resumable VTE terminal for the local unprivileged Switchroot session."""
-import os,gi,skin
+import os,gi,skin,ctypes as C
 gi.require_version('Gtk','3.0')
 gi.require_version('Vte','2.91')
-from gi.repository import Gtk,Gdk,GLib,Pango,Vte
+gi.require_version('GdkX11','3.0')
+from gi.repository import Gtk,Gdk,GLib,Pango,Vte,GdkX11
 
 css=Gtk.CssProvider()
 css.load_from_data(b"""
@@ -22,7 +23,9 @@ window.set_decorated(False)
 window.set_resizable(False)
 window.set_default_size(1280,720)
 window.move(0,0)
-window.set_keep_above(True)
+# Desktop mode leaves Openbox running. The LCD is override-redirect, so a
+# managed window (even keep_above) may stay underneath it indefinitely.
+window.connect('realize',lambda w:w.get_window().set_override_redirect(True))
 window.connect('destroy',lambda *_:Gtk.main_quit())
 root=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6)
 root.set_border_width(0)
@@ -69,14 +72,36 @@ def keyboard():
     v.grab_focus()
 def hide():
     window.hide()
-    print('hidden',flush=True)
+    window.get_display().sync()
+    print('HIDDEN',flush=True)
+# GDK's regular focus request is routed to Openbox, which ignores
+# unmanaged surfaces. Set X input focus directly on our mapped window.
+x11=C.CDLL('libX11.so.6')
+x11.XOpenDisplay.argtypes=[C.c_char_p]
+x11.XOpenDisplay.restype=C.c_void_p
+x11.XSetInputFocus.argtypes=[C.c_void_p,C.c_ulong,C.c_int,C.c_ulong]
+x11.XSync.argtypes=[C.c_void_p,C.c_int]
+display=x11.XOpenDisplay(None)
+def focus():
+    if not window.get_mapped():return
+    surface=window.get_window()
+    surface.move(0,0)
+    surface.raise_()
+    v.grab_focus()
+    window.get_display().sync()
+    if display:
+        x11.XSetInputFocus(display,GdkX11.X11Window.get_xid(surface),2,0)
+        x11.XSync(display,0)
+    else:surface.focus(Gdk.CURRENT_TIME)
+def ready():
+    if window.get_mapped():
+        focus()
+        print('READY',flush=True)
+    return False
 def show():
     window.move(0,0)
     window.show()
-    window.present()
-    window.get_window().raise_()
-    window.get_window().focus(Gdk.CURRENT_TIME)
-    v.grab_focus()
+    GLib.idle_add(ready)
 def button(row,name,cb,width=0,style=None):
     b=Gtk.Button.new_with_label(name)
     b.set_can_focus(False)
@@ -140,14 +165,16 @@ def handle(fd,cond):
     for cmd in data.decode().splitlines():
         if cmd=='show':show()
         elif cmd=='hide':hide()
+        elif cmd=='focus':focus()
         elif cmd=='keys':keyboard()
         elif cmd in ('up','down','right','left','ok','back','esc','run','edit'):
             type_key({'up':'↑','down':'↓','left':'←','right':'→','ok':'ENTER','back':'DEL','esc':'ESC','run':'CTRL C','edit':'TAB'}[cmd])
     return True
 GLib.io_add_watch(0,GLib.IO_IN|GLib.IO_HUP|GLib.IO_ERR,handle)
-window.show_all()
-show()
+root.show_all()
+window.realize()
 env=os.environ.copy()
 env.update(TERM='xterm-256color',COLORTERM='truecolor',FLOPA_APPS='/opt/flopa/home/user/Apps')
 v.spawn_sync(Vte.PtyFlags.DEFAULT,os.path.expanduser('~'),['/bin/bash','-i'],[k+'='+val for k,val in env.items()],GLib.SpawnFlags.DEFAULT,None,None,None)
+show()
 Gtk.main()

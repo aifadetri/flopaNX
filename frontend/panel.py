@@ -117,7 +117,7 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.9.1')
+version_label=os.environ.get('NX_VERSION','0.9.2')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -367,6 +367,7 @@ def refresh_layer():
     ctx.paint()
     if page=='menu':controls()
     elif page=='remote':remote_controls()
+    elif page in ('term-opening','term-error'):term_status()
     elif page=='pass':passkeys()
     elif page!='live':listing()
     elif case:drawcase()
@@ -507,27 +508,86 @@ def select_row(i):
         start('install','Installing '+item['name']+'…',{'path':install_path})
 terminal=None
 term_visible=False
-def term_command(cmd):
-    global terminal,term_visible
-    if terminal is None or terminal.poll() is not None:
-        if cmd!='show':return
-        terminal=subprocess.Popen(['/usr/bin/python3','-u',str(base/'terminal.py')],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
-        os.set_blocking(terminal.stdout.fileno(),False)
+term_deadline=0
+term_rx=b''
+term_started=False
+def term_status():
+    opening=page=='term-opening'
+    top('Terminal')
+    px(640,245,'Opening terminal...' if opening else 'Terminal could not start',59,orange,1140,True)
+    if opening:
+        block(398,336,484,12,slate,4)
+        block(398+int((now()*360)%400),336,84,12,orange,4)
     else:
-        try:
-            terminal.stdin.write((cmd+'\n').encode())
-            terminal.stdin.flush()
-        except BrokenPipeError:
-            term_visible=False
+        px(640,321,'See ~/flopa-panel.log for details.',34,paper,1140,True)
+        btn('ok','A   Retry',369,432,253,84,True)
+    btn('back','B   Cancel' if opening else 'B   Back',513 if opening else 658,432,253,84)
+def term_return(target):
+    global term_visible,term_deadline,dirty,page,pointer,last_action
+    if term_visible:unmanaged(True)
+    term_visible=False
+    term_deadline=0
+    pointer=None
+    page=target
+    dirty=True
+    last_action=now()
+def term_command(cmd):
+    global terminal,term_rx,term_deadline,page,dirty,term_started
+    if cmd=='show':
+        page='term-opening'
+        dirty=True
+        term_deadline=now()+12
+    try:
+        if terminal is None or terminal.poll() is not None:
+            if cmd!='show':return
+            term_rx=b''
+            term_started=False
+            terminal=subprocess.Popen(['/usr/bin/python3','-u',str(base/'terminal.py')],
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)
+            for stream in (terminal.stdin,terminal.stdout):os.set_blocking(stream.fileno(),False)
             return
-    if cmd=='show':term_visible=True
+        # Commands are shorter than PIPE_BUF. Never block SDL on a busy child.
+        os.write(terminal.stdin.fileno(),(cmd+'\n').encode())
+        if cmd=='hide' and term_visible:term_deadline=now()+3
+    except BlockingIOError:
+        print('Terminal command queue full',flush=True)
+    except OSError as exc:
+        print('Terminal launch or pipe error',exc,flush=True)
+        if term_visible or page=='term-opening':term_return('term-error')
 def term_state():
-    global term_visible,dirty
-    if term_visible and terminal is not None:
-        if terminal.poll() is not None or terminal.stdout.read():
-            term_visible=False
-            op('RaiseWindow',None,P)(win)
-            dirty=True
+    global terminal,term_rx,term_visible,term_deadline,page,pointer,term_started
+    if terminal is None:return
+    data=terminal.stdout.read(4096)
+    if data:
+        term_rx+=data
+        while b'\n' in term_rx:
+            msg,term_rx=term_rx.split(b'\n',1)
+            if msg==b'READY':term_started=True
+            if msg==b'READY' and page=='term-opening':
+                # Only park the LCD after GTK has mapped the shell window.
+                unmanaged()
+                term_visible=True
+                page='live'
+                pointer=None
+                term_deadline=0
+                term_command('focus')
+            elif msg==b'HIDDEN' and term_visible:
+                term_return('live')
+    if terminal.poll() is not None:
+        code=terminal.returncode
+        terminal=None
+        if term_visible or page=='term-opening':
+            print('Terminal exited',code,flush=True)
+            term_return('term-error' if code or not term_visible else 'live')
+    elif term_deadline and now()>=term_deadline:
+        print('Terminal window timed out',flush=True)
+        # A slow resume must never kill a shell that already has work.
+        if term_started:term_command('hide')
+        else:
+            terminal.terminate()
+            terminal=None
+        if term_visible or page=='term-opening':term_return('term-error')
+        else:term_deadline=0
 # The remote stream has no screen identifier. Match only the labels on the
 # 862 home page or its selected bold first row, never a generic Run button.
 def desktop_target(key):
@@ -643,6 +703,12 @@ def event(k,d):
     if not k:return
     last_action=now()
     global cursor,more,chosen,busy,request_id
+    if d and page in ('term-opening','term-error'):
+        if k in ('menu','back','esc','close'):
+            if page=='term-opening':term_command('hide')
+            term_return('menu')
+        elif k=='ok' and page=='term-error':term_command('show')
+        return
     if d and not on_desk and not term_visible and not aquarium:
         if page=='menu':
             dirty=True
@@ -767,7 +833,6 @@ def original_event(k,d):
         term_command({'menu':'hide','view':'keys'}.get(k,k))
         return
     if k=='shell':
-        page='live'
         for key in list(held):event(key,False)
         term_command('show')
         return
@@ -942,11 +1007,14 @@ while True:
             # The LCD must receive the matching release before switching X11
             # windows. Otherwise SDL retains a pressed mouse button and eats
             # the first tap on returning from the desktop.
-            if pointer=='desktop' or (pointer=='run' and page=='live' and not term_visible and desktop_target('run')):
+            if pointer=='run' and page=='live' and not term_visible and desktop_target('run'):
                 pointer='desktop'
-            else:event(pointer,True)
+            # Consume touch-up before another X11 window takes the focus.
+            if pointer not in ('desktop','shell'):event(pointer,True)
         if typ==0x402:
             if pointer=='desktop':event('desktop',True)
+            elif pointer=='shell':
+                if page=='menu' and not more and not term_visible:event('shell',True)
             else:event(pointer,False)
             pointer=None
     if on_desk:continue
@@ -962,7 +1030,7 @@ while True:
     if not aquarium and ambient and ready and page=='live' and not held and now()-last_action>60:
         if at_home():enter_ocean()
         else:last_action=now()
-    if busy and page in ('wifi','apps','installed') and now()>pulse:
+    if (page=='term-opening' or (busy and page in ('wifi','apps','installed'))) and now()>pulse:
         pulse=now()+.07
         dirty=True
     if page!=last_page:
