@@ -50,7 +50,7 @@ The screenshots below come from ARM64 test sessions. The desktop and Python exam
 
 | 1 · FlipCTL Settings | 2 · flopaNX version picker |
 |:---:|:---:|
-| ![Selected Update FlipperOS row](media/settings.png) | ![Offline version picker](media/updates.png) |
+| ![Selected Update FlipperOS row](media/settings.png) | ![Signed GitHub catalog](media/github.png) |
 
 flopaNX recognizes the highlighted settings row in build 862 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
@@ -70,9 +70,13 @@ flopaNX recognizes the highlighted settings row in build 862 and opens its own f
 
 Each version includes the update shortcut in Settings. Earlier versions may lack desktop or network controls. Switching versions keeps your apps, home directory, Wi-Fi profiles, Linux base, FlipCTL, kernel and bootloader in place.
 
-![Review before installing](media/confirm.png)
+| Offline copies | Before installation |
+|:---:|:---:|
+| ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
 
 </details>
+
+**Tested with the public feed** · On an ARM64 snapshot, the picker downloaded 0.6 from GitHub and returned to 0.7 in the same Linux session. Hardware testing of this update is still pending.
 
 ## Under the hood
 
