@@ -54,7 +54,7 @@ class Pointer:
         for i,(minus,plus) in enumerate(((546,547),(544,545))):
             a=self.axes.get(i,0)
             step=self.axes.get(i+16,0) or ((plus in self.keys)-(minus in self.keys))
-            f=self.frac[i]+(step*345 if step else a*790)*dt
+            f=self.frac[i]+(step*345 if step else a*790*getattr(self,"speed",1))*dt
             dx.append(int(f))
             self.frac[i]=f-int(f)
         if any(dx):

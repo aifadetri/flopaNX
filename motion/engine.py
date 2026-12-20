@@ -10,6 +10,8 @@ def start24(engine):
     # Recreate the local radio alias without accessing systemd's private directory.
     radio=runtime/'radio'
     radio.mkdir(mode=0o700,exist_ok=True)
+    for old in radio.iterdir():
+        if old.is_symlink():old.unlink()
     usb=Path('/sys/bus/usb/devices')
     if usb.is_dir():
         for path in usb.iterdir():
@@ -95,6 +97,8 @@ def provision():
 
 def prepare24():
     global port,backend,engine_done,engine_status,engine_issue,engine_percent
+    engine_done=engine_issue=False
+    abandon.clear()
     try:
         provision()
         if abandon.is_set():raise InterruptedError()

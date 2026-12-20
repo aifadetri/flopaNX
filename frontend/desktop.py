@@ -285,6 +285,12 @@ def command(source,cond):
     elif line=='hide':hide()
     elif line=='keys':keys()
     elif line=='menu':menu()
+    elif line.startswith('window ') and line[7:].isdigit():
+        screen.force_update()
+        for w in screen.get_windows():
+            if w.get_xid()==int(line[7:]):
+                w.activate(GdkX11.x11_get_server_time(bar.get_window()))
+                break
     return True
 GLib.io_add_watch(sys.stdin,GLib.IO_IN|GLib.IO_HUP,command)
 show()

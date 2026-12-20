@@ -14,7 +14,10 @@ def sources(resources):
     # signed UI resources in its private per-launch directory.
     assets=here.parent/'pixels'
     bundle={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(assets.iterdir())
-            if f.suffix in ('.webp','.ttf') or f.name=='skin.py'}
+            if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','home.py','systeminfo.py','homeview.py')}
+    bundle['controls.py']=base64.b64encode((here/'controls.py').read_bytes()).decode()
+    assert sources['panel.py'].count('# @bridge')==1
+    sources['panel.py']=sources['panel.py'].replace('# @bridge',(here/'bridge.py').read_text())
     boot="for filename,blob in "+repr(bundle)+".items():\n    (runtime/filename).write_bytes(base64.b64decode(blob))"
     assert '# @pixels' in sources['panel.py']
     sources['panel.py']=sources['panel.py'].replace('# @pixels',boot)

@@ -16,6 +16,7 @@ HISTORY={
     '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
     '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
     '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.10':'Press HOME for quick settings, hold for Control Center or double tap for tasks. Hold + to open the system monitor.',
     '0.9.2':'Fixes terminal launch and resume after Desktop mode. Press B to cancel startup or A to retry a failed launch.',
     '0.9.1':'One D-pad press moves one item. Fixes mirrored buttons and keeps focus inside the quick menu grid.',
     '0.9':'Pixel quick controls, Wi-Fi lighthouse, cartridge catalog, terminal keyboard and detailed GitHub release notes.',
@@ -287,6 +288,10 @@ def show(g):
                 g['scan']()
                 next_scan=time.monotonic()+3
             g['readpads']()
+            if g.get('home_active'):
+                while g['poll'](ev):pass
+                time.sleep(.025)
+                continue
             while g['poll'](ev):
                 typ=struct.unpack_from('I',ev)[0]
                 if typ==0x200:dirty=True

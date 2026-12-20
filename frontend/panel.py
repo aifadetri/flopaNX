@@ -52,6 +52,15 @@ def stream():
     global ready,frames,port,engine_issue
     prepare24()
     while True:
+        if home_restart.is_set():
+            home_restart.clear()
+            if backend:
+                try:backend.wait(timeout=2)
+                except subprocess.TimeoutExpired:backend.kill()
+            os.environ.pop('FLOPANX_CTL',None)
+            port=8899
+            ready=False
+            prepare24()
         if port==8898 and backend.poll() is not None:
             print('FlipCTL 24 stopped, switching back to 862',flush=True)
             engine_issue=True
@@ -64,6 +73,7 @@ def stream():
             if res.status!=200:raise ValueError(res.status)
             while True:
                 x,y,w,h=struct.unpack('<HHHH',res.read(8))
+                if home_restart.is_set():break
                 if not w or not h:continue
                 if x+w>256 or y+h>144: raise ValueError('bad rectangle')
                 data=res.read(w*h)
@@ -111,13 +121,13 @@ tint=True
 mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',15:'appsw',
          304:'back',305:'ok',307:'run',308:'view',310:'esc',311:'edit',312:'ptt',313:'power',314:'appsw',315:'menu',
          544:'up',545:'down',546:'left',547:'right'}
-keyboard={67:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
+keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
 # @pixels
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.9.2')
+version_label=os.environ.get('NX_VERSION','0.10')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -233,6 +243,9 @@ def controls():
         if k=='case' and case:title='Full LCD'
         px(x+(184 if more else 222),y+68,title,51,fg,320 if more else 246,True)
         hit(k,x,y,367,139)
+    block(810,12,249,53,orange,10)
+    px(935,38,'HOME  /  Settings',31,ink,224,True)
+    hit('home',803,1,263,74)
     footer([('more',34,420,'X','Quick controls' if more else 'More controls'),('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
 
 def remote_controls():
@@ -648,6 +661,7 @@ def desktop_command(cmd):
                 from pointer import Pointer
                 mouse=Pointer()
             mouse.reset()
+            mouse.speed=(.6,1,1.55)[prefs['stick']]
         except Exception as e:print('Desktop pointer',e)
         on_desk=True
         pending=now()+10
@@ -681,10 +695,16 @@ def desktop_input(fd,kind,c,v):
         if v:mouse.keys.add(c)
         else:mouse.keys.discard(c)
 
-def show_updates(g):
+def embedded_updates(g):
     # @picker
     import nxui
     return nxui.show(g)
+
+def show_updates(g):
+    global home_locked
+    home_locked=True
+    try:return embedded_updates(g)
+    finally:home_locked=False
 
 def nx_target():
     import zlib
@@ -716,6 +736,7 @@ def event(k,d):
                 cursor=tile_step(cursor,k)
                 confirm=0
                 return
+            if k=='home':home_send(open='quick');return
             if k in ('more','run'):
                 more=not more
                 cursor=confirm=0
@@ -883,7 +904,10 @@ def original_event(k,d):
         page='live'
         return
     if k=='tone':
-        tint=not tint;lut=palette(tint);return
+        tint=not tint
+        lut=palette(tint)
+        home_send(tone=0 if tint else 1)
+        return
     if not ready:return
     page='live'
     if k not in held:keys.put((k,True));held.add(k)
@@ -895,6 +919,10 @@ devices={}
 def dispatch(edges):
     for key,down in edges:event(key,down)
 def keyboard_event(typ,ev):
+    if home_active:return
+    if typ==0x300 and ev.raw[13]==0 and struct.unpack_from('i',ev,16)[0]==67:
+        home_send(open='quick')
+        return
     if typ==0x200 and ev.raw[12]==13:  # SDL_WINDOWEVENT_FOCUS_LOST
         dispatch(controls_state.forget('sdl'))
     if typ in (0x300,0x301) and ev.raw[13]==0:
@@ -911,6 +939,7 @@ def scan():
             print('input',name,file,flush=True)
         except OSError:pass
 def readpads():
+    home_tick()
     # Keep the unread tail accessible if a button opens the nested OTA
     # picker. Do not replay old events on returning to the main menu.
     if not pending_pad:
@@ -940,7 +969,15 @@ def readpads():
             dispatch(controls_state.forget(fd))
             if on_desk and mouse:mouse.reset()
             continue
-        edges=controls_state.pad(fd,kind,c,v,mapping)
+        if kind==1 and c==315:
+            if not home_active and now()>=home_guard:plus_button(v)
+            continue
+        live_keys=page=='live' and not (on_desk or term_visible or home_locked or aquarium)
+        edges=controls_state.pad(fd,kind,c,v,mapping if live_keys else base_mapping)
+        if home_active or now()<home_guard:
+            for key,down in edges:
+                if not down and key in held:original_event(key,False)
+            continue
         if on_desk:
             desktop_input(fd,kind,c,v)
         else:dispatch(edges)
@@ -971,6 +1008,9 @@ cli.write_text(Path('/usr/local/bin/flopa-run').read_text().replace(
     "sys.path.insert(0,'/usr/local/share/flopa')","sys.path.insert(0,"+repr(str(runtime))+")"))
 cli.chmod(0o700)
 os.environ['PATH']=str(runtime)+os.pathsep+os.environ.get('PATH','/usr/bin:/bin')
+# @bridge
+next_lcd=0
+home_boot()
 for fun in (stream,send):threading.Thread(target=fun,daemon=True).start()
 ev=C.create_string_buffer(64)
 nextscan=0
@@ -988,6 +1028,11 @@ while True:
         dirty=True
     term_state()
     readpads()
+    if home_active:
+        if on_desk:desktop_state()
+        while poll(ev):pass
+        wait_input(.02)
+        continue
     if on_desk:
         desktop_state()
         if on_desk:
@@ -1027,7 +1072,7 @@ while True:
         startup=aquarium=False
         last_action=now()
         dirty=True
-    if not aquarium and ambient and ready and page=='live' and not held and now()-last_action>60:
+    if not aquarium and ambient and ready and page=='live' and not held and now()-last_action>(30,60,180)[prefs['idle']]:
         if at_home():enter_ocean()
         else:last_action=now()
     if (page=='term-opening' or (busy and page in ('wifi','apps','installed'))) and now()>pulse:
@@ -1035,13 +1080,14 @@ while True:
         dirty=True
     if page!=last_page:
         last_page=page
-        slide_end=now()+.14 if page!='live' else 0
+        slide_end=now()+.14 if page!='live' and prefs['animations'] else 0
         dirty=True
     slide=bool(slide_end and now()>=slide_frame)
     if slide:
         slide_frame=now()+.02
         if now()>=slide_end:slide_end=0
-    if dirty or slide or (aquarium and now()>=ocean.next) or (not aquarium and page=='live' and prev!=frames):
+    if dirty or slide or (aquarium and now()>=ocean.next) or (not aquarium and page=='live' and prev!=frames and now()>=next_lcd):
+        next_lcd=now()+1/(15,30,60)[prefs['profile']]
         # Remember the frame we actually painted. A frame received during
         # SDL_RenderPresent must not be discarded.
         shown=frames
