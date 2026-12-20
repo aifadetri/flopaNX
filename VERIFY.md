@@ -1,0 +1,25 @@
+# Verifying flopaNX releases
+
+The [public verification key](updater/release.pem) is the same one installed with the 0.7 launcher. Its SHA-256 fingerprint over the DER-encoded public key is shown below.
+
+`284a091c4a5d51c575a321fd7ee4bfa2de8c100f7ad5c31eb7f73fa75f6a8763`
+
+## Before the first upgrade
+
+Use a trusted copy of release.pem. An existing 0.7 installation stores it in /usr/local/share/flopanx/. For a first installation, compare the key fingerprint with a copy obtained independently. A public key downloaded alongside the release cannot establish trust on its own.
+
+Download the release assets into an empty directory and place the trusted key there. With OpenSSL 3 or later, verify the signature before checking the files.
+
+```sh
+openssl pkey -pubin -in release.pem -outform DER | shasum -a 256
+openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+shasum -a 256 -c SHA256SUMS
+```
+
+Continue only if the signature and checksums pass. The 0.6 boot environment applies the first archive with system privileges. Future frontend updates run in the desktop user session.
+
+## Inside the update feed
+
+The picker requests [catalog.nx](https://github.com/aifadetri/flopaNX/releases/latest/download/catalog.nx) and verifies its Ed25519 signature. Each entry specifies a version, release tag, title and SHA-256 digest. The launcher checks the selected package against its catalog entry and independently verifies its signature and version.
+
+Each .nx file begins with a 64-byte signature over the remaining zlib-compressed JSON bytes. The launcher accepts only the expected frontend filenames. It stores downloads under ~/.local/share/flopanx-updates and keeps the bundled versions available offline. A pending launch that fails before its first frame falls back to the previous working version.

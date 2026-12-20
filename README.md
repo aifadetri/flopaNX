@@ -1,0 +1,86 @@
+<div align="center">
+
+# flopaNX
+
+**FlipCTL on a Nintendo Switch Lite running Linux**
+
+[Get v0.7](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) · [Update guide](#switch-versions) · [On the console](#on-the-console) · [Verification](VERIFY.md)
+
+<img src="media/hero.png" width="100%" alt="Illustration of a yellow Switch Lite displaying Update FlipperOS in FlipCTL Settings">
+
+<sub>AI-generated cover based on a real Switch Lite and the FlipCTL 862 settings screen.</sub>
+
+</div>
+
+Use the D-pad to explore FlipCTL, switch to a Linux desktop, write a Python app, and run it back on the orange display. **flopaNX 0.7** adds a signed GitHub update feed. You can try an earlier interface and return to the latest one without rebooting Linux.
+
+> **Requirements** · An existing flopaNX installation with the 0.6 Linux base and FlipCTL build 862. The release includes the 0.7 upgrade for that base. A stock Switch cannot boot these files. This project does not ship a complete OS image.
+
+## On the console
+
+<table>
+<tr>
+<td width="55%"><img src="media/hardware.jpg" alt="Photo of the FlipCTL main menu on a yellow Switch Lite"></td>
+<td>
+
+**Real hardware, early build**
+
+The photo shows the FlipCTL main menu running on a Switch Lite. The original FlipCTL binary handles the menu. The flopaNX frontend maps controller input and displays the panel.
+
+The screenshots below come from ARM64 test sessions. The desktop and Python examples were captured on 0.6.
+
+</td>
+</tr>
+</table>
+
+| Handheld controls | Linux desktop |
+|:---:|:---:|
+| ![Quick controls](media/controls.png) | ![Desktop with pixel sunset](media/desktop.png) |
+| **Edit a Python app** | **Run it in FlipCTL** |
+| ![Python editor](media/editor.png) | ![Counter app running in FlipCTL](media/demo.png) |
+
+## Switch versions
+
+**First time on 0.6?** Follow the [one-time upgrade instructions](https://github.com/aifadetri/flopaNX/releases/tag/v0.7). After that, use the console itself.
+
+1. Save your work. The panel restarts when switching versions, which can close its terminal and desktop windows.
+2. Open **Settings → Update FlipperOS** in the English FlipCTL menu. On 0.7 you can also use **+ → Updates**.
+3. Choose a version with the D-pad or touchscreen. Press **A** to review, then **A** again to install. **B** cancels before installation.
+4. To roll back, open the same menu and choose an older version.
+
+| 1 · FlipCTL Settings | 2 · flopaNX version picker |
+|:---:|:---:|
+| ![Selected Update FlipperOS row](media/settings.png) | ![Offline version picker](media/updates.png) |
+
+flopaNX recognizes the highlighted settings row in build 862 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
+
+<details>
+<summary><strong>Eight compatible frontend versions</strong> · 0.1 to 0.7</summary>
+
+| Version | Interface |
+|---|---|
+| 0.7 | GitHub updates and version selector |
+| 0.6 | Desktop editor and Python apps |
+| 0.5 | Desktop and pointer controls |
+| 0.4 | Panel and terminal responsiveness improvements |
+| 0.3.1 | flopaNX branding |
+| 0.3 | Terminal and controls |
+| 0.2 | Device view, Wi-Fi and app catalog |
+| 0.1 | Original full-screen panel |
+
+Each version includes the update shortcut in Settings. Earlier versions may lack desktop or network controls. Switching versions keeps your apps, home directory, Wi-Fi profiles, Linux base, FlipCTL, kernel and bootloader in place.
+
+![Review before installing](media/confirm.png)
+
+</details>
+
+## Under the hood
+
+- [Frontend](frontend/) contains the 0.7 panel, desktop, terminal, editor and sample Python app.
+- [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher waits for the first rendered FlipCTL frame before accepting the change.
+- [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
+- [Report an issue](https://github.com/aifadetri/flopaNX/issues) with your version, the steps you took and what appeared on screen. Remove private details from screenshots.
+
+---
+
+Independent community project by [@aifadetri](https://github.com/aifadetri). Unaffiliated with Nintendo and Flipper Devices.
