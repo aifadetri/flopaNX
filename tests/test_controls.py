@@ -1,0 +1,58 @@
+"""Run from the repository root with python3 -m unittest discover -s tests."""
+from itertools import permutations
+import unittest
+
+from motion.controls import ControlState, list_step, tile_step
+
+
+class InputTests(unittest.TestCase):
+    def setUp(self):
+        self.pad = ControlState()
+        self.buttons = {544:'up', 545:'down', 546:'left', 547:'right', 305:'ok'}
+
+    def send(self, *events):
+        return [edge for event in events for edge in self.pad.pad(*event, self.buttons)]
+
+    def test_hat_and_buttons_in_either_order(self):
+        for code in range(544, 548):
+            key = self.buttons[code]
+            axis = 17 if code < 546 else 16
+            button = (8, 1, code, 1)
+            hat = (8, 3, axis, 1 if code % 2 else -1)
+            for down in permutations([button, hat]):
+                for up in permutations([(8, 1, code, 0), (8, 3, axis, 0)]):
+                    self.assertEqual(self.send(*down, *up), [(key, True), (key, False)])
+
+    def test_two_taps_with_no_delay(self):
+        tap = [(3, 1, 545, 1), (3, 3, 17, 1), (3, 1, 545, 0), (3, 3, 17, 0)]
+        self.assertEqual(self.send(*tap, *tap), [('down', True), ('down', False)] * 2)
+
+    def test_repeated_down_and_mirrored_confirm(self):
+        self.assertEqual(self.send((3,1,305,1), (3,1,305,2), (3,1,305,1),
+                                   (4,1,305,1), (3,1,305,0)), [('ok',True)])
+        self.assertEqual(self.pad.forget(4), [('ok', False)])
+        self.assertEqual(self.send((3,1,305,1)), [('ok', True)])
+
+    def test_keyboard_mirror_and_unplug(self):
+        self.assertEqual(self.send((3,3,17,-1)), [('up', True)])
+        self.assertEqual(self.pad.change(('sdl',82), 'up'), [])
+        self.assertEqual(self.pad.forget(3), [])
+        self.assertEqual(self.pad.forget('sdl'), [('up', False)])
+        self.assertFalse(self.pad.pressed)
+
+    def test_direct_reversal_and_diagonal(self):
+        self.assertEqual(self.send((3,3,17,-1), (3,3,16,1), (3,3,17,1)),
+                         [('up', True), ('right', True), ('up', False), ('down', True)])
+
+    def test_grid(self):
+        for key, positions in [('right',[1,1,3,3,5,5]), ('left',[0,0,2,2,4,4]),
+                               ('up',[0,1,0,1,2,3]), ('down',[2,3,4,5,4,5])]:
+            self.assertEqual([tile_step(i, key) for i in range(6)], positions)
+
+    def test_catalog_wifi_and_picker(self):
+        for size in (3,4,6):
+            for key, delta in [('up',-1), ('down',1), ('left',-1), ('right',1),
+                               ('prev',-size), ('next',size)]:
+                self.assertEqual(list_step(8,key,24,size),8+delta)
+                self.assertEqual(list_step(0,key,0,size),0)
+                self.assertEqual(list_step(0,key,1,size),0)

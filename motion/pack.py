@@ -1,4 +1,4 @@
-"""Assemble the unprivileged 0.9 panel sources for the flopaNX v1 signer."""
+"""Assemble the unprivileged panel sources for the flopaNX v1 signer."""
 from pathlib import Path
 import sys,json,base64,textwrap
 here=Path(__file__).parent.resolve()
@@ -7,7 +7,7 @@ def sources(resources):
     sources={p.name:p.read_text() for p in folder.glob('*.py')}
     def embed(name):return repr(base64.b64encode((resources/name).read_bytes()).decode())
     data='PROFILE_SO='+embed('profile.so')+'\nSCENE_SO='+embed('scene.so')+'\nSPRITES='+(resources/'sprites.json').read_text()
-    code=(here/'engine.py').read_text()+'\n'+(here/'scene.py').read_text().replace('# @resources',data)
+    code=(here/'controls.py').read_text()+'\n'+(here/'engine.py').read_text()+'\n'+(here/'scene.py').read_text().replace('# @resources',data)
     assert '# @motion' in sources['panel.py']
     sources['panel.py']=sources['panel.py'].replace('# @motion',code)
     # Keep the original updater's filename allowlist. Materialize the

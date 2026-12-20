@@ -14,7 +14,11 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.9 · Pixel controls and release notes](https://github.com/aifadetri/flopaNX/releases/tag/v0.9)
+## [0.9.1 · Controller navigation](https://github.com/aifadetri/flopaNX/releases/tag/v0.9.1)
+
+One D-pad press now selects one item, even if a controller reports both a button and a hat movement. Quick controls stop at the edge of each row and column. The Wi-Fi, app and version lists use on-screen arrows to move a whole page.
+
+**If 0.9 skips over Updates**, press **+** and tap **Updates** on the touchscreen. Wait for **0.9.1**, then tap **Download & Install** and **Install now**. Save open work before updating.
 
 | Quick controls | App cartridges |
 |:---:|:---:|
@@ -24,9 +28,9 @@ Run FlipCTL on the console, switch to a Linux desktop, write a Python app and ru
 | **More controls** | **Install or roll back** |
 | ![More controls](media/more09.png) | ![Confirmation](media/install09.png) |
 
-**Already running 0.7 or 0.8?** Connect to Wi-Fi, save your work and choose **+ → Updates → 0.9**. Press **A** to review and **A** again to install. Terminal and desktop windows may close. The interface restarts while Linux keeps running. Leave Wi-Fi connected for the additional 6.24 MB download if FlipCTL 24 is not cached.
+**Already running 0.7, 0.8 or 0.9?** Connect to Wi-Fi, save your work and choose **+ → Updates → 0.9.1**. Press **A** to review and **A** again to install. Terminal and desktop windows may close. The interface restarts while Linux keeps running. Leave Wi-Fi connected for the additional 6.24 MB download if FlipCTL 24 is not cached.
 
-### Controls in 0.9
+### Controls in 0.9.1
 
 | Screen | What to press |
 |---|---|
@@ -45,9 +49,9 @@ FlipCTL 24, the aquarium and Linux desktop are the same as in 0.8. See [the moti
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.9** |
+| Already on 0.7 or later | **+ → Updates → 0.9.1** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.9 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.9.1 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -98,10 +102,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Ten compatible frontend versions</strong> · 0.1 to 0.9</summary>
+<summary><strong>Eleven compatible frontend versions</strong> · 0.1 to 0.9.1</summary>
 
 | Version | Interface |
 |---|---|
+| 0.9.1 | D-pad navigation and mirrored input fixes |
 | 0.9 | Pixel menus, terminal keyboard and release notes |
 | 0.8 | FlipCTL 24, animated aquarium and idle controls |
 | 0.7 | GitHub updates and version selector |
@@ -121,11 +126,11 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 </details>
 
-**Testing** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. Physical testing of 0.9 is pending.
+**Testing** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. On an ARM64 snapshot, a Linux virtual controller sending both D-pad buttons and hat events reproduced the double step in 0.9. The same input moved exactly one tile in 0.9.1. Physical testing of 0.9.1 is pending. Run the [controller tests](tests/test_controls.py) with `python3 -m unittest discover -s tests`.
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.9 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.9.1 panel, desktop, terminal, editor and sample Python app.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
 - [Report an issue](https://github.com/aifadetri/flopaNX/issues) with your version, the steps you took and what appeared on screen. Remove private details from screenshots.

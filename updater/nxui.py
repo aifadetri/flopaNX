@@ -16,6 +16,7 @@ HISTORY={
     '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
     '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
     '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.9.1':'One D-pad press moves one item. Fixes mirrored buttons and keeps focus inside the quick menu grid.',
     '0.9':'Pixel quick controls, Wi-Fi lighthouse, cartridge catalog, terminal keyboard and detailed GitHub release notes.',
     '0.8':'Adds FlipCTL 24 and the animated aquarium. Keep Wi-Fi connected for the first 6.24 MB download.',
 }
@@ -240,8 +241,8 @@ def show(g):
             badge='RUNNING' if v==current else ('LATEST' if v==versions[0] else '')
             text(336,y+35,badge,17,ink if active else mute,157,True)
             hit(i+top,36,y,389,70)
-        btn('left','▲',36,582,104,62,False,23)
-        btn('right','▼',321,582,104,62,False,23)
+        btn('prev','▲',36,582,104,62,False,23)
+        btn('next','▼',321,582,104,62,False,23)
         text(230,612,f'{row+1}  /  {len(versions)}',22,mute,160,True)
         v=versions[row]
         box(449,109,795,456,0x26221f,19)
@@ -288,8 +289,7 @@ def show(g):
             while g['poll'](ev):
                 typ=struct.unpack_from('I',ev)[0]
                 if typ==0x200:dirty=True
-                if typ==0x300 and ev.raw[13]==0:
-                    actions.append(g['keyboard'].get(struct.unpack_from('i',ev,16)[0]))
+                g['keyboard_event'](typ,ev)
                 if typ==0x401:
                     x,y=struct.unpack_from('ii',ev,20)
                     for k,l,u,w,h in targets:
@@ -305,7 +305,7 @@ def show(g):
                     notes.update(data)
                     if details and versions[row] in data:
                         details=description(versions[row])
-                        page=0
+                        page=min(page,max(0,(len(lines(details[1],25,1092))-1)//10))
                     continue
                 if kind=='done': return True
                 if kind=='progress':
@@ -367,11 +367,9 @@ def show(g):
                         v=versions[row]
                         threading.Thread(target=worker,args=((v,entries[v],online),),daemon=True).start()
                     else:confirm=True
-                elif isinstance(k,int) or k in ('up','down','left','right'):
-                    confirm=False
-                    if isinstance(k,int):row=k
-                    elif k in ('up','down'):row=(row+(1 if k=='down' else -1))%len(versions)
-                    else:row=max(0,min(len(versions)-1,row+(6 if k=='right' else -6)))
+                elif not confirm and (isinstance(k,int) or k in ('up','down','left','right','prev','next')):
+                    if isinstance(k,int):row=min(k,len(versions)-1)
+                    else:row=g['list_step'](row,k,len(versions),6)
             actions.clear()
             if dirty:draw();dirty=False
             time.sleep(.015)

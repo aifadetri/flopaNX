@@ -3,6 +3,7 @@
 import ctypes as C, threading, time, struct, queue, os, sys, json, glob, subprocess
 from http.client import HTTPConnection, HTTPException
 import select
+from collections import deque
 import wifi
 from pathlib import Path
 now=time.monotonic
@@ -116,6 +117,7 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 import cairo, math, skin
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
+version_label=os.environ.get('NX_VERSION','0.9.1')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -171,7 +173,7 @@ def drawcase():
     ctx.set_source_surface(photo,0,0)
     ctx.paint()
     ctx.restore()
-    text(42,47,'flopaNX  /  0.9',21,orange)
+    text(42,47,'flopaNX  /  '+version_label,21,orange)
     text(1150,47,battery(),23,paper,105,True)
     btn('wifi','WI-FI',36,626,180,69,False,24)
     btn('apps','CATALOG',232,626,215,69,False,24)
@@ -210,7 +212,7 @@ def controls():
     block(0,0,1280,77,0)
     skin.art(ctx,'quick',(26,7,125,80),20,6,102,65)
     px(133,37,'flopaNX',54,orange)
-    px(390,38,'0.9   /   FlipCTL '+('24' if port==8898 else '862 fallback'),33,orange)
+    px(390,38,version_label+'   /   FlipCTL '+('24' if port==8898 else '862 fallback'),33,orange)
     skin.battery(ctx,battery())
     skin.art(ctx,'quick',(0,99,557,720),0,78,423,532)
     for i,(k,title) in enumerate(extra if more else quick):
@@ -645,7 +647,7 @@ def event(k,d):
         if page=='menu':
             dirty=True
             if k in ('left','right','up','down'):
-                cursor=(cursor+{'up':-2,'down':2,'left':-1,'right':1}[k])%6
+                cursor=tile_step(cursor,k)
                 confirm=0
                 return
             if k in ('more','run'):
@@ -656,8 +658,15 @@ def event(k,d):
                 more=False
                 cursor=0
                 return
-            if k=='back':k='close'
-            if k=='ok':k=(extra if more else quick)[cursor][0]
+            if k in ('esc','back'):k='close'
+            items=extra if more else quick
+            if k=='ok':k=items[cursor][0]
+            elif k not in ('close','menu','ota'):
+                # Touch selection and D-pad focus must agree on return.
+                selected=next((i for i,(name,_) in enumerate(items) if name==k),None)
+                if selected is None:return
+                if selected!=cursor:confirm=0
+                cursor=selected
             if k=='remote':
                 page='remote'
                 return
@@ -679,13 +688,11 @@ def event(k,d):
             if busy:return
             data=list_data()
             if k in ('left','right','up','down','prev','next'):
-                dx=wheel() if page=='wifi' else 1
-                dy=1 if page=='wifi' else wheel()
-                step={'up':-dy,'down':dy,'left':-dx,'right':dx,'prev':-wheel(),'next':wheel()}[k]
-                chosen=max(0,min(len(data)-1,chosen+step))
+                chosen=list_step(chosen,k,len(data),wheel())
                 return
             if k.startswith('card'):
                 i=int(k[4:])
+                if not 0<=i<len(data):return
                 if i!=chosen:chosen=i;return
                 k='ok'
             if k=='ok':
@@ -815,7 +822,19 @@ def original_event(k,d):
     if not ready:return
     page='live'
     if k not in held:keys.put((k,True));held.add(k)
+# A single D-pad press can arrive as BTN_DPAD, ABS_HAT0 and a
+# keyboard mirror. Dispatch only the first press and the last release.
+controls_state=ControlState()
+pending_pad=deque()
 devices={}
+def dispatch(edges):
+    for key,down in edges:event(key,down)
+def keyboard_event(typ,ev):
+    if typ==0x200 and ev.raw[12]==13:  # SDL_WINDOWEVENT_FOCUS_LOST
+        dispatch(controls_state.forget('sdl'))
+    if typ in (0x300,0x301) and ev.raw[13]==0:
+        code=struct.unpack_from('i',ev,16)[0]
+        dispatch(controls_state.change(('sdl',code),keyboard.get(code) if typ==0x300 else None))
 def scan():
     for file in glob.glob('/dev/input/event*'):
         if file in devices:continue
@@ -823,28 +842,43 @@ def scan():
             name=Path('/sys/class/input',Path(file).name,'device/name').read_text().strip()
             if not any(t in name.lower() for t in ('joy','nintendo','gamepad','switch lite','sio','pro controller')):continue
             f=os.open(file,os.O_RDONLY|os.O_NONBLOCK)
-            devices[file]=(f,{})
+            devices[file]=(f,False)
             print('input',name,file,flush=True)
         except OSError:pass
 def readpads():
-    for file,(fd,axes) in list(devices.items()):
-        try:
-            data=os.read(fd,24*128)
-            if not data:raise OSError()
-            for _,_,kind,c,v in struct.iter_unpack('llHHi',data):
-                if on_desk:
-                    desktop_input(fd,kind,c,v)
-                    continue
-                if kind==1 and v in (0,1):event(mapping.get(c),bool(v))
-                if kind==3 and c in (16,17):
-                    last=axes.get(c)
-                    n=('left' if c==16 else 'up') if v<0 else ('right' if c==16 else 'down') if v>0 else None
-                    if n!=last:event(last,False);event(n,True);axes[c]=n
-        except BlockingIOError:pass
-        except OSError:
+    # Keep the unread tail accessible if a button opens the nested OTA
+    # picker. Do not replay old events on returning to the main menu.
+    if not pending_pad:
+        batch=[]
+        for file,(fd,dropped) in list(devices.items()):
+            try:
+                data=os.read(fd,24*128)
+                if not data:raise OSError()
+                for sec,usec,kind,c,v in struct.iter_unpack('llHHi',data):
+                    if dropped:
+                        if kind==0 and c==0:dropped=False
+                        continue
+                    if kind==0 and c==3:dropped=True  # SYN_DROPPED
+                    if kind in (1,3) or dropped:batch.append((sec,usec,fd,kind,c,v))
+                devices[file]=(fd,dropped)
+            except BlockingIOError:pass
+            except OSError:
+                if on_desk and mouse:mouse.reset()
+                os.close(fd)
+                del devices[file]
+                dispatch(controls_state.forget(fd))
+        # One short tap may already be buffered on two evdev nodes.
+        pending_pad.extend(sorted(batch,key=lambda item:item[:2]))
+    while pending_pad:
+        _,_,fd,kind,c,v=pending_pad.popleft()
+        if kind==0:
+            dispatch(controls_state.forget(fd))
             if on_desk and mouse:mouse.reset()
-            os.close(fd);del devices[file]
-            for k in list(held):event(k,False)
+            continue
+        edges=controls_state.pad(fd,kind,c,v,mapping)
+        if on_desk:
+            desktop_input(fd,kind,c,v)
+        else:dispatch(edges)
 def enter_ocean():
     global dirty,page,aquarium
     for k in list(held):original_event(k,False)
@@ -892,15 +926,16 @@ while True:
     if on_desk:
         desktop_state()
         if on_desk:
-            while poll(ev):pass
+            while poll(ev):
+                if struct.unpack_from('I',ev)[0] in (0x200,0x301):
+                    keyboard_event(struct.unpack_from('I',ev)[0],ev)
             wait_input(.012 if devices else .045)
             continue
     while poll(ev):
         typ=struct.unpack_from('I',ev)[0]
         if typ==0x100:sys.exit(0)
         if typ==0x200:dirty=True
-        if typ in (0x300,0x301) and ev.raw[13]==0:
-            event(keyboard.get(struct.unpack_from('i',ev,16)[0]),typ==0x300)
+        keyboard_event(typ,ev)
         if typ==0x401:
             x,y=struct.unpack_from('ii',ev,20)
             pointer=tap(max(0,min(1279,x)),max(0,min(719,y)))
