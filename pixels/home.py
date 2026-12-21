@@ -37,7 +37,7 @@ def scaled(pix):
 class Home:
     def __init__(self):
         self.prefs=load_settings()
-        self.version=os.environ.get('NX_VERSION','0.11')
+        self.version=os.environ.get('NX_VERSION','0.12')
         self.update_version=None
         self.check_at=0
         self.parent=os.getppid()

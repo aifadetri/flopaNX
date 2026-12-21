@@ -124,12 +124,18 @@ mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',1
 keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
 # @pixels
-import cairo, math, skin, filemanager
+import cairo, math, skin, filemanager, pyapps
+# Seed Apps/Local before FlipCTL scans it. A storage problem must not prevent boot.
+try:
+    pyapps.install_drop()
+except (OSError,ValueError) as exc:
+    print('flopaDrop install:',exc,flush=True)
+drop_status=''
 files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.11')
+version_label=os.environ.get('NX_VERSION','0.12')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -248,7 +254,12 @@ def controls():
     block(810,12,249,53,orange,10)
     px(935,38,'HOME  /  Settings',31,ink,224,True)
     hit('home',803,1,263,74)
-    footer([('more',34,420,'X','Quick controls' if more else 'More controls'),('files',490,209,'Y','Files'),('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
+    if more and drop_status:
+        block(12,512,439,77,ink,12)
+        px(231,551,drop_status,32,orange,415,True)
+    footer([('more',34,376,'X','Quick controls' if more else 'More controls'),
+            ('files',425,284,'Y','flopaDrop' if more else 'Files'),
+            ('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
 
 def remote_controls():
     top('Flipper buttons')
@@ -441,7 +452,12 @@ def remote(url,body=None):
     finally:c.close()
 def worker(kind,param,ticket):
     try:
-        if kind=='scan':result=wifi.networks()
+        if kind=='drop':
+            try:result=pyapps.run(pyapps.install_drop())
+            except (OSError,ValueError) as exc:
+                print('flopaDrop launch:',exc,flush=True)
+                raise wifi.Problem('Check Apps / Local')
+        elif kind=='scan':result=wifi.networks()
         elif kind=='connect':
             wifi.join(*param)
             result=wifi.networks(False)
@@ -467,12 +483,18 @@ def start(kind,status,param=None):
     note=status
     threading.Thread(target=worker,args=(kind,param,request_id),daemon=True).start()
 def results():
-    global dirty,busy,note,net,installed,catalog,page,index,last_list
+    global dirty,busy,note,net,installed,catalog,page,index,last_list,drop_status
     try:ticket,kind,data,failure=jobs.get_nowait()
     except queue.Empty:return
     if ticket!=request_id:return
     dirty=True
     busy=False
+    if kind=='drop':
+        drop_status=failure or ''
+        if not failure:
+            last_list=-100
+            if page=='menu' and more:page='live'
+        return
     if failure:note=failure;return
     if kind in ('scan','connect'):
         net=data
@@ -725,12 +747,20 @@ def event(k,d):
     global dirty,ambient,aquarium,startup,page,last_action,confirm
     if not k:return
     last_action=now()
-    global cursor,more,chosen,busy,request_id,files_return
+    global cursor,more,chosen,busy,request_id,files_return,drop_status
     if d and not on_desk and not term_visible and not aquarium:
         if page=='files':
             if files.event(k)=='exit':
                 page=files_return
                 files.places()
+            dirty=True
+            return
+        if page=='menu' and more and k in ('view','files'):
+            if not ready or port!=8898:drop_status='Needs FlipCTL 24'
+            elif busy:drop_status='Busy, try again'
+            else:
+                drop_status='Opening flopaDrop'
+                start('drop',drop_status)
             dirty=True
             return
         if ((page=='live' and k in ('ok','run') and ready and filemanager.selected(frame,port))
@@ -757,6 +787,7 @@ def event(k,d):
                 return
             if k=='home':home_send(open='quick');return
             if k in ('more','run'):
+                drop_status=''
                 more=not more
                 cursor=confirm=0
                 return

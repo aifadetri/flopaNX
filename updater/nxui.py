@@ -16,6 +16,7 @@ HISTORY={
     '0.5':'Adds the Linux desktop and pointer controls. Switch between the handheld display and a desktop session.',
     '0.6':'Adds a desktop editor and local Python apps. Edit a script and run it back on the handheld display.',
     '0.7':'Adds the signed GitHub catalog and version picker. Switch interfaces without rebooting Linux.',
+    '0.12':'Press + then X then Y to open flopaDrop. Scan the QR or enter the code to transfer files and install Python apps over trusted Wi-Fi.',
     '0.11':'Open Files in FlipCTL or use + then Y. Browse folders, preview text and images, copy files and create or rename folders.',
     '0.10.3':'A selects and B goes back in FlipCTL, HOME, quick controls and Updates. Use HOME > Controls for alternate drivers.',
     '0.10.2':'Fixes mirrored confirm and back inputs when opening Apps or Settings inside FlipCTL.',

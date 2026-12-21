@@ -5,6 +5,14 @@ here=Path(__file__).parent.resolve()
 def sources(resources):
     folder=here.parent/'frontend'
     sources={p.name:p.read_text() for p in folder.glob('*.py')}
+    # https://github.com/aifadetri/flopaDrop/releases/tag/v0.1.0
+    import hashlib
+    drop=(resources/'flopaDrop.fap.py').read_bytes()
+    if hashlib.sha256(drop).hexdigest()!='ddb235b787fc0b21a6fb64a1129a10008839e8d8e2134328d3ec1bd5fc7fbc83':
+        raise ValueError('Expected flopaDrop 0.1.0')
+    marker="b''  # @flopadrop"
+    assert sources['pyapps.py'].count(marker)==1
+    sources['pyapps.py']=sources['pyapps.py'].replace(marker,repr(drop))
     def embed(name):return repr(base64.b64encode((resources/name).read_bytes()).decode())
     data='PROFILE_SO='+embed('profile.so')+'\nSCENE_SO='+embed('scene.so')+'\nSPRITES='+(resources/'sprites.json').read_text()
     code=(here/'controls.py').read_text()+'\n'+(here/'engine.py').read_text()+'\n'+(here/'scene.py').read_text().replace('# @resources',data)

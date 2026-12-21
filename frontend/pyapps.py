@@ -43,3 +43,27 @@ def run(path):
         reply=conn.makefile('rb').readline(4096).decode().strip()
     if not reply.startswith('ok '):raise ValueError(reply or 'FlipCTL did not reply.')
     return reply[3:]
+
+# motion/pack.py pins and embeds the single-file release in the signed panel.
+DROP_BUNDLE = b''  # @flopadrop
+
+def install_drop():
+    """Publish a complete file before discovery. Leave user copies untouched."""
+    if not DROP_BUNDLE:
+        raise ValueError('Missing flopaDrop bundle')
+    if root.is_symlink() or local.is_symlink():
+        raise ValueError('Apps/Local must be a regular folder.')
+    directory = folder()
+    for name in ('flopaDrop.fap.py', 'flopaDrop-nx.fap.py'):
+        path = directory / name
+        if not os.path.lexists(path):
+            try:
+                save(path, DROP_BUNDLE, None)
+                return path
+            except FileExistsError:
+                pass
+        if (not path.is_symlink() and path.is_file()
+                and path.stat().st_size == len(DROP_BUNDLE)
+                and path.read_bytes() == DROP_BUNDLE):
+            return path
+    raise ValueError('Both flopaDrop filenames are in use.')

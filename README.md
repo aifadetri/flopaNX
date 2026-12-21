@@ -14,6 +14,23 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
+## [0.12 · flopaDrop](https://github.com/aifadetri/flopaNX/releases/tag/v0.12)
+
+Move files and Python apps between a browser and FlipCTL. [flopaDrop 0.1.0](https://github.com/aifadetri/flopaDrop) comes with the signed panel. Install through **+ → Updates → 0.12**.
+
+| + → X → Y | Pair a browser |
+|:---:|:---:|
+| ![More controls with the flopaDrop shortcut](media/drop-menu12.png) | ![FlipCTL showing the QR and an expired example code](media/drop-pair12.png) |
+
+1. Connect the console and browser to the same trusted Wi-Fi. With FlipCTL 24 running, press **+**, then **X** for More controls, then **Y** for flopaDrop. You can also tap the footer buttons.
+2. Scan the QR or enter the displayed address including `http://` and port `8844`. Enter the six-digit code if prompted. Compare the four-character ID and press **A** on the console to pair.
+3. Send files or paste text. Choose Inbox, Documents or FlipCTL app and optionally type a subfolder. Press **A** to save each item, **B** to decline. Use **Inbox** in the browser to retrieve files.
+4. To try an app, send [Hello Drop](https://github.com/aifadetri/flopaDrop/releases/download/v0.1.0/example.fap.py) as a **FlipCTL app**. Close flopaDrop and launch the sample from Apps.
+
+**Privacy** · The server runs while the app is open. Local mode uses plain HTTP and a paired browser can read the Inbox. Use a trusted network and install only scripts you trust. For separate networks see the [self-hosted relay guide](https://github.com/aifadetri/flopaDrop/blob/v0.1.0/docs/relay.md).
+
+**Storage** · Inside FlipCTL, the Inbox is `~/Downloads/flopaDrop` and Documents is `~/Documents/flopaDrop`. Python apps go to `~/Apps/Local`. Existing files stay intact. If your own script already occupies `flopaDrop.fap.py`, the panel tries `flopaDrop-nx.fap.py`. If both names are taken by different scripts, rename one in Files and retry the shortcut. Rolling back the panel leaves files and local apps in place.
+
 ## [0.11 · Files for FlipCTL](https://github.com/aifadetri/flopaNX/releases/tag/v0.11)
 
 Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, then **Y** in quick controls, including on the 862 fallback. The flopaNX panel handles the highlighted Files row and leaves the upstream executable unchanged.
@@ -35,7 +52,7 @@ Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, 
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.11**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.12**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -74,6 +91,7 @@ If FlipCTL 24 is not cached, leave Wi-Fi connected for the additional 6.24 MB do
 
 | Screen | What to press |
 |---|---|
+| flopaDrop | **+** then **X** then **Y** opens Wi-Fi transfers with FlipCTL 24. |
 | Files | **+** then **Y** opens Places. **X** shows the actions for the current selection. |
 | Quick controls | **+** opens the menu. Use the D-pad and **A** or tap a tile. **X** opens the second page with Desktop, Flipper view, LCD tone, Idle, Switch app and extra buttons. |
 | Wi-Fi | **Y** scans again. Select a network and press **A**. Enter the password on the touchscreen. |
@@ -90,9 +108,9 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.11** |
+| Already on 0.7 or later | **+ → Updates → 0.12** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.10.1 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.12 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -143,10 +161,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Seventeen compatible frontend versions</strong> · 0.1 to 0.11</summary>
+<summary><strong>Eighteen compatible frontend versions</strong> · 0.1 to 0.12</summary>
 
 | Version | Interface |
 |---|---|
+| 0.12 | flopaDrop for QR pairing, browser transfers and local Python app installation |
 | 0.11 | Files in FlipCTL with storage browsing, previews, copy, folder creation and rename |
 | 0.10.3 | Shared A/B layout for all menus, including HOME and Updates |
 | 0.10.2 | Keep Apps and Settings open when A also sends a mirrored Back event |
@@ -177,7 +196,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.11 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.12 panel, desktop, terminal, editor and sample Python app.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
