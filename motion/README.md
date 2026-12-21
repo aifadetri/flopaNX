@@ -1,6 +1,6 @@
 # FlipCTL 24 on flopaNX
 
-The [0.10.3 updater](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.3) installs a signed frontend. On first launch the frontend downloads a 6.24 MB gzip of the original [ARM64 FlipCTL executable](https://github.com/flipperdevices/flipctl/tree/ceb82ca910dfde87e036ad14f31a4ff5ef318909). The signed panel pins both compressed and uncompressed SHA-256 digests. It verifies the local file on every start. The executable is unchanged, with SHA-256:
+The [0.11 updater](https://github.com/aifadetri/flopaNX/releases/tag/v0.11) installs a signed frontend. On first launch the frontend downloads a 6.24 MB gzip of the original [ARM64 FlipCTL executable](https://github.com/flipperdevices/flipctl/tree/ceb82ca910dfde87e036ad14f31a4ff5ef318909). The signed panel pins both compressed and uncompressed SHA-256 digests. It verifies the local file on every start. The executable is unchanged, with SHA-256:
 
 `e71048f42c55963a38f2db53c0f06e6daf217872cdfa6a30355be527ff2ff7ba`
 
@@ -21,4 +21,4 @@ The packer inlines the Python modules and HOME controls, the ARM64 scene rendere
 
 ## Recovery
 
-If **+** shows **862 (fallback)**, check Wi-Fi, available storage and the system clock. Return to **+ → Updates** and reinstall 0.10.3. To return to the original interface choose 0.7. Existing downloads and scripts stay on the card. Save open work before switching versions.
+If **+** shows **862 (fallback)**, check Wi-Fi, available storage and the system clock. Return to **+ → Updates** and reinstall 0.11. To return to the original interface choose 0.7. Existing downloads and scripts stay on the card. Save open work before switching versions.

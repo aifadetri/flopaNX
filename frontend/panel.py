@@ -124,10 +124,12 @@ mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',1
 keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
 # @pixels
-import cairo, math, skin
+import cairo, math, skin, filemanager
+files=filemanager.Files(wake)
+files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.10.3')
+version_label=os.environ.get('NX_VERSION','0.11')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -246,7 +248,7 @@ def controls():
     block(810,12,249,53,orange,10)
     px(935,38,'HOME  /  Settings',31,ink,224,True)
     hit('home',803,1,263,74)
-    footer([('more',34,420,'X','Quick controls' if more else 'More controls'),('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
+    footer([('more',34,420,'X','Quick controls' if more else 'More controls'),('files',490,209,'Y','Files'),('ok',720,264,'A','Select'),('close',1000,244,'B','Close')],True)
 
 def remote_controls():
     top('Flipper buttons')
@@ -378,7 +380,8 @@ def refresh_layer():
     targets.clear()
     color(ink)
     ctx.paint()
-    if page=='menu':controls()
+    if page=='files':files.draw(ctx,hit,footer)
+    elif page=='menu':controls()
     elif page=='remote':remote_controls()
     elif page in ('term-opening','term-error'):term_status()
     elif page=='pass':passkeys()
@@ -722,7 +725,23 @@ def event(k,d):
     global dirty,ambient,aquarium,startup,page,last_action,confirm
     if not k:return
     last_action=now()
-    global cursor,more,chosen,busy,request_id
+    global cursor,more,chosen,busy,request_id,files_return
+    if d and not on_desk and not term_visible and not aquarium:
+        if page=='files':
+            if files.event(k)=='exit':
+                page=files_return
+                files.places()
+            dirty=True
+            return
+        if ((page=='live' and k in ('ok','run') and ready and filemanager.selected(frame,port))
+                or (page=='menu' and k in ('view','files'))):
+            for key in list(held):original_event(key,False)
+            files_return=page
+            files.places()
+            page='files'
+            dirty=True
+            confirm=0
+            return
     if d and page in ('term-opening','term-error'):
         if k in ('menu','back','esc','close'):
             if page=='term-opening':term_command('hide')
@@ -1069,6 +1088,7 @@ while True:
             pointer=None
     if on_desk:continue
     results()
+    if files.poll():dirty=True
     if confirm and now()>confirm:confirm=0;dirty=True
     if term_visible:
         wait_input(.018)

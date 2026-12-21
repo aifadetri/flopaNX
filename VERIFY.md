@@ -34,6 +34,6 @@ The [0.8 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.8) has it
 
 ## Pixel interface and release notes
 
-Verify the [0.10.3 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.3) in a separate directory using the same public key and OpenSSL commands above. The new signed catalog retains previous versions and their original checksums. The 0.10.3 panel includes its own artwork, update picker and cached release note reader. It reuses the 0.8 FlipCTL 24 download if needed.
+Verify the [0.11 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.11) in a separate directory using the same public key and OpenSSL commands above. The new signed catalog retains previous versions and their original checksums. The 0.11 panel includes its own artwork, update picker and cached release note reader. It reuses the 0.8 FlipCTL 24 download if needed.
 
 Release descriptions are untrusted plain text obtained independently of the signed catalog. Only a matching version tag is shown. Images and embedded links are skipped. The cache file is ~/.local/share/flopanx-updates/release-notes.json. A missing or unavailable GitHub API does not prevent verified local installs. Early builds without a matching release have local descriptions.

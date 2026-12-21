@@ -14,13 +14,28 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.10.3 · A selects, B goes back](https://github.com/aifadetri/flopaNX/releases/tag/v0.10.3)
+## [0.11 · Files for FlipCTL](https://github.com/aifadetri/flopaNX/releases/tag/v0.11)
 
-**A** selects and **B** goes back in FlipCTL, HOME, quick controls, Catalog, Wi-Fi and Updates. The update retires the old FlipCTL-only A/B preference. Other settings stay in place.
+Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, then **Y** in quick controls, including on the 862 fallback. The flopaNX panel handles the highlighted Files row and leaves the upstream executable unchanged.
+
+| Places | Image preview |
+|:---:|:---:|
+| ![Browse Flipper and Switch storage](media/files11.png) | ![Preview a screenshot saved in Apps](media/preview11.png) |
+
+**A** opens the selected item. **B** returns to the previous folder and restores the selection. **Left / Right** change pages. Tap a row to open it. **Y** returns to Places.
+
+- **X → Actions** shows file details, hidden files, sorting and refresh. To copy a single file, choose **Copy file**, browse to a destination, then choose **X → Paste**. Copies are limited to 128 MiB.
+- **New folder** and **Rename** open a keyboard. Use touch or the D-pad and A. Press **X** to save or **B** to cancel. Existing destinations are protected. There is no delete command.
+- **Preview** reads up to 128 KiB of text or 8 KiB of binary data in hex. Supported images up to 12 MiB and 12 megapixels open scaled to fit. Scripts open as text.
+- **Access** uses the logged-in account. Files can write under `/opt/flopa/home/user`, `/home/flopa`, `/media` and `/mnt` when permissions allow. The other locations are read-only in Files. Device and runtime trees are excluded.
+
+### Controls and updates
+
+**A** selects and **B** goes back in FlipCTL, HOME, quick controls, Catalog, Wi-Fi and Updates.
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.10.3**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.11**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -59,6 +74,7 @@ If FlipCTL 24 is not cached, leave Wi-Fi connected for the additional 6.24 MB do
 
 | Screen | What to press |
 |---|---|
+| Files | **+** then **Y** opens Places. **X** shows the actions for the current selection. |
 | Quick controls | **+** opens the menu. Use the D-pad and **A** or tap a tile. **X** opens the second page with Desktop, Flipper view, LCD tone, Idle, Switch app and extra buttons. |
 | Wi-Fi | **Y** scans again. Select a network and press **A**. Enter the password on the touchscreen. |
 | Catalog | **Left / Right** select a cartridge. **A** installs or runs. **X** switches between Browse and Installed. |
@@ -74,7 +90,7 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.10.3** |
+| Already on 0.7 or later | **+ → Updates → 0.11** |
 
 For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.10.1 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
@@ -127,10 +143,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Sixteen compatible frontend versions</strong> · 0.1 to 0.10.3</summary>
+<summary><strong>Seventeen compatible frontend versions</strong> · 0.1 to 0.11</summary>
 
 | Version | Interface |
 |---|---|
+| 0.11 | Files in FlipCTL with storage browsing, previews, copy, folder creation and rename |
 | 0.10.3 | Shared A/B layout for all menus, including HOME and Updates |
 | 0.10.2 | Keep Apps and Settings open when A also sends a mirrored Back event |
 | 0.10.1 | D-pad filtering, signed update checks and HOME notifications |
@@ -160,7 +177,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.10.3 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.11 panel, desktop, terminal, editor and sample Python app.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.
