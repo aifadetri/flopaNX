@@ -7,22 +7,8 @@ def start24(engine):
     home=host/'home/user'
     run=home/'.flopa-24'
     run.mkdir(mode=0o700,exist_ok=True)
-    # Recreate the local radio alias without accessing systemd's private directory.
-    radio=runtime/'radio'
-    radio.mkdir(mode=0o700,exist_ok=True)
-    for old in radio.iterdir():
-        if old.is_symlink():old.unlink()
-    usb=Path('/sys/bus/usb/devices')
-    if usb.is_dir():
-        for path in usb.iterdir():
-            if path.name!='2-1.1' and path.is_symlink():
-                (radio/path.name).symlink_to(os.readlink(path))
-    candidates=[p for p in Path('/sys/class/net').iterdir() if (p/'device').exists()
-                and ((p/'wireless').exists() or (p/'phy80211').exists())
-                and not p.name.startswith(('p2p','ap','mon'))]
-    if candidates:
-        iface=min(candidates,key=lambda p:((p/'device/driver').resolve().name!='brcmfmac',p.name!='wlan0',p.name))
-        (radio/'2-1.1').symlink_to(iface/'device')
+    import usbview
+    view = usbview.prepare(runtime)
     label=runtime/'profile.txt'
     label.write_text('1 0 0:1 /@Desktop / rw - ext4 /dev/root rw\n')
     env=dict(PATH='/usr/local/bin:/usr/bin:/bin:/usr/games',LANG='C.UTF-8',HOME='/home/user',
@@ -38,10 +24,12 @@ def start24(engine):
          '--ro-bind',str(runtime/'profile.so'),'/run/profile.so',
          '--ro-bind',str(label),'/run/flopalab-mountinfo',
          '--chdir','/home/user','--clearenv']
-    if usb.is_dir():cmd.extend(['--ro-bind',str(radio),str(usb)])
+    if view:cmd.extend(['--ro-bind',str(view),str(usbview.BUS)])
     for k,v in env.items():cmd.extend(['--setenv',k,v])
     cmd+=['/usr/bin/flipctl','--headless','--remote','127.0.0.1:8898','--assets','/usr/share/flipctl/assets/remote']
-    return subprocess.Popen(cmd)
+    proc=subprocess.Popen(cmd)
+    if view:threading.Thread(target=usbview.watch,args=(view,proc),daemon=True).start()
+    return proc
 
 # These digests are part of the signed panel. Never launch an unchecked download.
 import base64,gzip,hashlib,urllib.request,io,tempfile,zlib

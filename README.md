@@ -14,6 +14,21 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
+## [0.13 · USB Analyzer and FlopaStore](https://github.com/aifadetri/flopaNX/releases/tag/v0.13)
+
+Save your work, join Wi-Fi and choose **+ → Updates → 0.13**. Press **A** to review and **A** again to install. If the version is missing, press **Y** to refresh. This restarts the panel and closes terminal and desktop sessions. Linux stays running.
+
+| Apps → USB → USB Analyzer | Apps → Local → FlopaStore |
+|:---:|:---:|
+| ![USB Analyzer showing a hot-plugged QEMU mouse](media/usb13.png) | ![FlopaStore browsing the community catalog](media/store13.png) |
+
+1. Open the **[original USB Analyzer](https://github.com/flipperdevices/flipctl-apps/blob/916fa35ad3f2c59b27456ca4c8cd18a56370559e/apps/USB/usb-analyzer.fap.py)** in FlipCTL 24. Plug a mouse or flash drive into the USB-C port using a data-capable OTG adapter. Check the device name, vendor/product ID, class and negotiated speed. Unplug the mouse to see the port return to idle. Left and Right select a port. Up and Down scroll. Use the rightmost soft key to jump sections.
+2. Open **[FlopaStore 0.2.0](https://github.com/aifadetri/FlopaStore/releases/tag/v0.2.0)**. Browse categories, read release notes and check **Updates** for both apps and the client. The official catalog remains available separately.
+
+**Upgrade behavior** · The panel replaces the released 0.1.0 client in Apps/Local. After successful installation it removes byte-identical FlopaStore duplicates with matching names in app folders. Local edits and future self-updates are preserved. The store's settings, installed apps and source list stay in place. If USB Analyzer is already installed in Apps/USB, the panel leaves it alone.
+
+**Test scope** · Both screenshots are from an ARM64 VM. We connected and disconnected a virtual USB mouse while the stock analyzer was running. Hardware testing is pending. USB descriptors and power details depend on the Switchroot kernel. The preview of kernel errors may be unavailable because the panel runs without access to the private kernel log. See [how USB discovery works](motion/#usb-discovery).
+
 ## [0.12 · flopaDrop](https://github.com/aifadetri/flopaNX/releases/tag/v0.12)
 
 Move files and Python apps between a browser and FlipCTL. [flopaDrop 0.1.0](https://github.com/aifadetri/flopaDrop) comes with the signed panel. Install through **+ → Updates → 0.12**.
@@ -52,7 +67,7 @@ Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, 
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.12**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.13**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -108,9 +123,9 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.12** |
+| Already on 0.7 or later | **+ → Updates → 0.13** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.12 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.13 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -161,10 +176,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Eighteen compatible frontend versions</strong> · 0.1 to 0.12</summary>
+<summary><strong>Nineteen compatible frontend versions</strong> · 0.1 to 0.13</summary>
 
 | Version | Interface |
 |---|---|
+| 0.13 | USB hotplug in USB Analyzer and FlopaStore 0.2.0 |
 | 0.12 | flopaDrop for QR pairing, browser transfers and local Python app installation |
 | 0.11 | Files in FlipCTL with storage browsing, previews, copy, folder creation and rename |
 | 0.10.3 | Shared A/B layout for all menus, including HOME and Updates |
@@ -196,7 +212,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.12 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.13 panel, desktop, terminal, editor and sample Python app.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.

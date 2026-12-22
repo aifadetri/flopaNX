@@ -125,17 +125,18 @@ keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
 # @pixels
 import cairo, math, skin, filemanager, pyapps
-# Seed Apps/Local before FlipCTL scans it. A storage problem must not prevent boot.
-try:
-    pyapps.install_drop()
-except (OSError,ValueError) as exc:
-    print('flopaDrop install:',exc,flush=True)
+# Seed independently so one unavailable folder cannot prevent panel startup.
+for install in (pyapps.install_drop, pyapps.install_store, pyapps.install_usb):
+    try:
+        install()
+    except (OSError,ValueError) as exc:
+        print(install.__name__,exc,flush=True)
 drop_status=''
 files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.12')
+version_label=os.environ.get('NX_VERSION','0.13')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'

@@ -5,6 +5,7 @@ root=Path('/opt/flopa/home/user/Apps')
 local=root/'Local'
 sample=Path(__file__).with_name('sample.fap.py')
 def folder():
+    if root.is_symlink():raise ValueError('Apps must be a regular folder')
     local.mkdir(mode=0o755,parents=True,exist_ok=True)
     if local.is_symlink() or root.is_symlink():raise ValueError('Apps/Local must be a regular folder.')
     return local
@@ -67,3 +68,66 @@ def install_drop():
                 and path.read_bytes() == DROP_BUNDLE):
             return path
     raise ValueError('Both flopaDrop filenames are in use.')
+
+
+STORE_BUNDLE = b''  # @flopastore
+USB_BUNDLE = b''  # @usbanalyzer
+STORE_010 = '9e322492c093697bf3725e63ecdd1a91c07dff4fe9860ecf6967e621078323e6'
+
+
+def install_usb():
+    if not USB_BUNDLE:
+        raise ValueError('Missing USB Analyzer bundle')
+    target = root/'USB'/'usb-analyzer.fap.py'
+    if root.is_symlink() or target.parent.is_symlink():
+        raise ValueError('Apps/USB must be a regular folder')
+    target.parent.mkdir(parents=True, mode=0o755, exist_ok=True)
+    if os.path.lexists(target):
+        return  # Keep catalog updates and user edits.
+    publish(target, USB_BUNDLE)
+
+
+def publish(target, data, replace=False):
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as out:
+        tmp = Path(out.name)
+        try:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+            out.close()
+            if replace:
+                os.replace(tmp, target)
+            else:
+                os.link(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def install_store():
+    """Consolidate released copies without downgrading an in-app update."""
+    import hashlib
+    if not STORE_BUNDLE:
+        raise ValueError('Missing FlopaStore bundle')
+    target = folder()/'FlopaStore.fap.py'
+    current = hashlib.sha256(STORE_BUNDLE).hexdigest()
+    known = {STORE_010, current}
+
+    def identify(path):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024*1024:
+            return None
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    if not os.path.lexists(target):
+        publish(target, STORE_BUNDLE)
+    elif identify(target) == STORE_010:
+        publish(target, STORE_BUNDLE, replace=True)
+    elif identify(target) != current:
+        # Never destroy a local edit or overwrite a future self-update.
+        return
+    # Only remove exact matches, after the canonical copy is in place.
+    for directory in root.iterdir():
+        if directory.is_symlink() or not directory.is_dir():
+            continue
+        for other in directory.glob('*.fap.py'):
+            if other != target and 'flopastore' in other.name.lower() and identify(other) in known:
+                other.unlink()

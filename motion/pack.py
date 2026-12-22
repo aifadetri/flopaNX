@@ -13,6 +13,16 @@ def sources(resources):
     marker="b''  # @flopadrop"
     assert sources['pyapps.py'].count(marker)==1
     sources['pyapps.py']=sources['pyapps.py'].replace(marker,repr(drop))
+    for filename,tag,sha in (
+        ('FlopaStore.fap.py','flopastore','2c7780e51474f13938637566cc263bc5b57809ef3f3c0b57b826784a9e7c0112'),
+        ('usb-analyzer.fap.py','usbanalyzer','bb8c20188c3156a32c1970629f277dda28a646440cdd347c5bfd48d58165c1c0'),
+    ):
+        data=(resources/filename).read_bytes()
+        if hashlib.sha256(data).hexdigest()!=sha:
+            raise ValueError('Unexpected app bundle: '+filename)
+        marker="b''  # @"+tag
+        assert sources['pyapps.py'].count(marker)==1
+        sources['pyapps.py']=sources['pyapps.py'].replace(marker,repr(data))
     def embed(name):return repr(base64.b64encode((resources/name).read_bytes()).decode())
     data='PROFILE_SO='+embed('profile.so')+'\nSCENE_SO='+embed('scene.so')+'\nSPRITES='+(resources/'sprites.json').read_text()
     code=(here/'controls.py').read_text()+'\n'+(here/'engine.py').read_text()+'\n'+(here/'scene.py').read_text().replace('# @resources',data)
@@ -24,6 +34,7 @@ def sources(resources):
     bundle={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(assets.iterdir())
             if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','home.py','systeminfo.py','homeview.py','filemanager.py')}
     bundle['feed.py']=base64.b64encode((here.parent/'updater/feed.py').read_bytes()).decode()
+    bundle['usbview.py']=base64.b64encode((here/'usbview.py').read_bytes()).decode()
     bundle['controls.py']=base64.b64encode((here/'controls.py').read_bytes()).decode()
     assert sources['panel.py'].count('# @bridge')==1
     sources['panel.py']=sources['panel.py'].replace('# @bridge',(here/'bridge.py').read_text())

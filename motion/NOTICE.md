@@ -1,4 +1,6 @@
-# flopaNX 0.8 component notices
+# flopaNX component notices
+
+[USB Analyzer](https://github.com/flipperdevices/flipctl-apps/blob/916fa35ad3f2c59b27456ca4c8cd18a56370559e/apps/USB/usb-analyzer.fap.py) is distributed unchanged, copyright 2026 Flipper Devices, MIT. See flipctl-apps-LICENSE in NOTICES.zip. [FlopaStore](https://github.com/aifadetri/FlopaStore/tree/v0.2.0) is bundled at version 0.2.0.
 
 The unmodified ARM64 [FlipCTL executable](https://github.com/flipperdevices/flipctl/tree/ceb82ca910dfde87e036ad14f31a4ff5ef318909) comes from [build 24](https://linux-images.flipp.dev/#/builders/20/builds/24). The original build manifest is included. Copyright 2026 Flipper Devices, MIT, with separate notices for the bundled fonts and dependencies. See the release license archive.
 
