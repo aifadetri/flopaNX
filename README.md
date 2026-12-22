@@ -14,9 +14,29 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
-## [0.13 · USB Analyzer and FlopaStore](https://github.com/aifadetri/flopaNX/releases/tag/v0.13)
+## External Display
 
-Save your work, join Wi-Fi and choose **+ → Updates → 0.13**. Press **A** to review and **A** again to install. If the version is missing, press **Y** to refresh. This restarts the panel and closes terminal and desktop sessions. Linux stays running.
+[**0.14 · Release and update instructions**](https://github.com/aifadetri/flopaNX/releases/tag/v0.14)
+
+Save your work and choose **+ → Updates → 0.14**. Press **Y** to refresh, **A** to review and **A** again to install. The panel restarts and closes open terminal and desktop sessions. Linux stays running.
+
+| Switch · Choose a display | Browser · Separate Linux desktop |
+|:---:|:---:|
+| ![On Switch and External Display](media/choose14.png) | ![Browser with the Openbox desktop](media/external14.png) |
+
+1. Connect the console and computer to the same trusted Wi-Fi network. Open **+ → X → Desktop → External Display** or use Desktop Computer in FlipCTL. Select **On Switch** for the original local desktop.
+2. Scan the QR code or type the console's HTTPS address, including **8443**, in your browser. The console makes a temporary certificate. Compare its SHA-256 fingerprint in the browser's certificate viewer with the two lines below the address. Stop if they differ or you cannot verify it.
+3. Click **Connect to Switch**. Check that the six digits match on both screens before pressing **A** to allow access. Press **B** to deny. Only approve your own browser. It will have full access to your Linux user account.
+4. Use the mouse and keyboard on the browser desktop while the console runs FlipCTL. Click the desktop for keyboard focus. Use **Keys** for shortcuts intercepted by the browser.
+5. Save your work before ending the session. Use **End session** in the browser or **+ → X → Desktop → Stop display** on the console.
+
+| FlipCTL stays available | Terminal in the browser |
+|:---:|:---:|
+| ![FlipCTL menu on the handheld during a session](media/flipctl14.png) | ![Linux terminal in Chrome](media/terminal14.png) |
+
+**Connection limits** · One browser on the same IPv4 subnet. Guest Wi-Fi with client isolation can block the connection. The pairing page expires after three minutes and approval after 45 seconds. Closing the tab, losing the connection or 15 minutes without input closes the desktop. No audio, shared clipboard or external relay. 1280 × 720 JPEG frames are intended for desktop apps. Screen and input tests used an ARM64 virtual machine with a simulated Wi-Fi interface and desktop Chrome. Physical Switch testing is pending.
+
+## [0.13 · USB Analyzer and FlopaStore](https://github.com/aifadetri/flopaNX/releases/tag/v0.13)
 
 | Apps → USB → USB Analyzer | Apps → Local → FlopaStore |
 |:---:|:---:|
@@ -67,7 +87,7 @@ Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, 
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.13**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.14**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -123,7 +143,7 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.13** |
+| Already on 0.7 or later | **+ → Updates → 0.14** |
 
 For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.13 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
@@ -176,10 +196,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Nineteen compatible frontend versions</strong> · 0.1 to 0.13</summary>
+<summary><strong>Twenty compatible frontend versions</strong> · 0.1 to 0.14</summary>
 
 | Version | Interface |
 |---|---|
+| 0.14 | External Display over Wi-Fi, separate FlipCTL and browser controls |
 | 0.13 | USB hotplug in USB Analyzer and FlopaStore 0.2.0 |
 | 0.12 | flopaDrop for QR pairing, browser transfers and local Python app installation |
 | 0.11 | Files in FlipCTL with storage browsing, previews, copy, folder creation and rename |
@@ -212,7 +233,8 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.13 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.14 panel, desktop, terminal, editor and sample Python app.
+- [External Display](pixels/external.py) runs the [browser client](pixels/display.html) on demand. The package embeds Ubuntu ARM64 Xvfb and reuses the QR generator in flopaDrop.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.
 - [Verification guide](VERIFY.md) explains the signed feed and manual checks. Release assets contain the offline copies needed by the launcher.

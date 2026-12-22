@@ -35,6 +35,14 @@ def sources(resources):
             if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','home.py','systeminfo.py','homeview.py','filemanager.py')}
     bundle['feed.py']=base64.b64encode((here.parent/'updater/feed.py').read_bytes()).decode()
     bundle['usbview.py']=base64.b64encode((here/'usbview.py').read_bytes()).decode()
+    # Reuse the MIT QR encoder from the digest-checked flopaDrop runtime.
+    bundle['display_qr.py']=base64.b64encode(drop.split(b'"""Transfers scoped to three destinations')[0]).decode()
+    for name in ('display.py','external.py','display.html'):
+        bundle[name]=base64.b64encode((assets/name).read_bytes()).decode()
+    deb=(resources/'xvfb.deb').read_bytes()
+    if hashlib.sha256(deb).hexdigest()!='15827310fc6f356ba8259b102301f5417264f742a9abf3bd7f3487dc1c5ad42c':
+        raise ValueError('Expected Ubuntu noble-updates ARM64 xvfb 21.1.12-1ubuntu1.9')
+    bundle['xvfb.deb']=base64.b64encode(deb).decode()
     bundle['controls.py']=base64.b64encode((here/'controls.py').read_bytes()).decode()
     assert sources['panel.py'].count('# @bridge')==1
     sources['panel.py']=sources['panel.py'].replace('# @bridge',(here/'bridge.py').read_text())

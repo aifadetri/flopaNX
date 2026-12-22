@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>External Display · flopaNX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141218;color:#fff4df;font:15px system-ui,sans-serif;overflow:hidden}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;padding:12px max(16px,3vw);border-bottom:1px solid #39343f}
+b{font:900 20px monospace;letter-spacing:-1px}b span,#status{color:#ff9933}#status{margin-right:auto;font:13px monospace}
+button{color:inherit;background:#322e39;border:1px solid #514956;padding:10px 15px;border-radius:10px;font-weight:650;cursor:pointer}
+button:hover{border-color:#ff9933}button:active{transform:translateY(1px)}[hidden]{display:none!important}
+#view{flex:1;display:grid;place-items:center;min-height:0;position:relative;background:radial-gradient(#393039 1px,transparent 1px) 0 0/19px 19px}
+#view:fullscreen{background:#000}
+canvas{position:absolute;outline:none;width:min(100vw,calc((100dvh - 65px)*16/9));height:auto;touch-action:none;cursor:default}
+#view:fullscreen canvas{width:min(100vw,calc(100dvh*16/9))}
+article{max-width:min(420px,92vw);text-align:center;background:#201e26;border:1px solid #443e4a;border-radius:24px;padding:34px;box-shadow:0 12px 50px #100a1599}
+h1{font-size:26px;margin:17px 0 8px;letter-spacing:-1px}p{line-height:1.55;color:#c5becd;min-height:3em;margin:12px 0 18px}
+#connect{background:#ff922b;color:#1c1310;font:700 16px monospace;padding:13px 22px}
+output{color:#ff9c40;font:bold clamp(28px,9vw,44px) monospace;letter-spacing:.13em}
+svg{width:80px;color:#ff9427;shape-rendering:crispEdges}
+@media(max-height:500px){article{padding:10px 20px}svg{display:none}h1,p{margin:4px}p{min-height:0}}
+@media(max-width:550px){#status{font-size:11px}button{padding:8px}header{gap:7px;padding:10px}b{font-size:17px}}
+</style>
+<main><header><b>flopa<span>NX</span></b><span id="status">EXTERNAL DISPLAY</span>
+<button id="full" hidden>Full screen</button><button id="stop" hidden>End session</button></header>
+<div id="view"><article id="card">
+<svg viewBox="0 0 32 22" fill="currentColor"><path fill-rule="evenodd" d="M7 0H30V2H32V16H30V18H21V20H25V22H14V20H18V18H16V15H29V3H9V7H6V1H7ZM1 9H13V10H14V21H13V22H1V21H0V10H1ZM2 11V16H12V11ZM3 17V18H2V19H3V20H4V19H5V18H4V17ZM10 18V20H12V18Z"/></svg>
+<h1 id="heading">A second screen</h1><p id="note">Keep FlipCTL on your Switch. Use this browser to control a separate Linux desktop over Wi-Fi. Closing this tab ends the session.</p>
+<output id="code"></output><button id="connect">Connect to Switch →</button></article>
+<canvas id="screen" width="1280" height="720" tabindex="0" hidden></canvas></div></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const canvas=$('screen'),ctx=canvas.getContext('2d',{alpha:false})
+let ws,live=false
+function message(title,note,code=''){
+ $('heading').textContent=title;$('note').textContent=note;$('code').textContent=code
+}
+function send(msg){if(ws?.readyState===1)ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}
+function ended(){
+ live=false;canvas.hidden=true;ctx.clearRect(0,0,1280,720)
+ $('card').hidden=false;$('full').hidden=$('stop').hidden=true
+ $('status').textContent='OFFLINE'
+ message('Session closed','To start another session, select External Display on your Switch.')
+ if(document.fullscreenElement)document.exitFullscreen()
+}
+$('connect').onclick=()=>{
+ $('connect').hidden=true
+ message('Connecting…','Keep your Switch nearby.')
+ ws=new WebSocket('wss://'+location.host+'/display')
+ ws.onclose=ended
+ ws.onmessage=async({data})=>{
+  if(data instanceof Blob){
+   const image=await createImageBitmap(data)
+   if(live){ctx.drawImage(image,0,0);send('ack')}
+   image.close();return
+  }
+  if(data.startsWith('pair ')){
+   $('status').textContent='PAIRING'
+   message('Check both screens','Only press A on your Switch if this code matches. This grants access to your Linux account.',data.slice(5))
+  }
+  if(data==='opening')message('Starting desktop…','Your Switch will return to FlipCTL when ready.')
+  if(data==='live'){
+   live=true;$('card').hidden=true;canvas.hidden=$('stop').hidden=false
+   $('full').hidden=!document.fullscreenEnabled
+   $('status').textContent='LIVE · 1280 × 720'
+   canvas.focus()
+  }
+ }
+}
+$('full').onclick=async()=>{await $('view').requestFullscreen();canvas.focus()}
+$('stop').onclick=()=>{if(confirm('End this desktop and close its apps? Save your work first.'))send('stop');else canvas.focus()}
+function move(e){
+ const r=canvas.getBoundingClientRect()
+ send(['move',Math.floor((e.clientX-r.left)*1280/r.width),Math.floor((e.clientY-r.top)*720/r.height)])
+}
+let latest
+canvas.onpointermove=e=>{if(!latest)requestAnimationFrame(()=>{if(latest)move(latest);latest=null});latest=e}
+canvas.onpointerdown=e=>{e.preventDefault();canvas.focus();canvas.setPointerCapture(e.pointerId);latest=null;move(e);send(['btn',e.button+1,true])}
+canvas.onpointerup=e=>{latest=null;move(e);send(['btn',e.button+1,false])}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onwheel=e=>{e.preventDefault();move(e);send(['scroll',e.deltaY<0?4:5])}
+for(const type of ['keydown','keyup'])canvas.addEventListener(type,e=>{if(!live)return;e.preventDefault();if(!e.repeat)send(['key',e.code,type==='keydown'])})
+canvas.onpointercancel=canvas.onblur=window.onblur=()=>send(['blur'])
+window.onpagehide=()=>ws?.close()
+window.onbeforeunload=e=>{if(live){e.preventDefault();e.returnValue=''}}
+</script>
+</html>

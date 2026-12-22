@@ -124,7 +124,8 @@ mapping={103:'up',108:'down',105:'left',106:'right',28:'ok',1:'back',14:'back',1
 keyboard={69:'ota',82:'up',81:'down',80:'left',79:'right',40:'ok',41:'back',42:'back',43:'appsw',44:'menu',58:'esc',59:'view',60:'power',61:'edit',62:'run'}
 areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.053), ('power', 0.4564, 0.6301, 0.053, 0.053), ('edit', 0.514, 0.6301, 0.053, 0.053), ('run', 0.5716, 0.6301, 0.053, 0.053), ('up', 0.7106, 0.3105, 0.045, 0.085), ('left', 0.6636, 0.399, 0.045, 0.086), ('ok', 0.7106, 0.399, 0.045, 0.086), ('right', 0.7576, 0.399, 0.045, 0.086), ('down', 0.7106, 0.4885, 0.045, 0.085), ('appsw', 0.6596, 0.5535, 0.0615, 0.0811), ('back', 0.778, 0.5655, 0.0515, 0.0969), ('ptt', 0.2255, 0.1536, 0.071, 0.034)]
 # @pixels
-import cairo, math, skin, filemanager, pyapps
+import cairo, math, skin, filemanager, pyapps, display
+external=display.Display()
 # Seed independently so one unavailable folder cannot prevent panel startup.
 for install in (pyapps.install_drop, pyapps.install_store, pyapps.install_usb):
     try:
@@ -136,7 +137,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.13')
+version_label=os.environ.get('NX_VERSION','0.14')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -393,6 +394,7 @@ def refresh_layer():
     color(ink)
     ctx.paint()
     if page=='files':files.draw(ctx,hit,footer)
+    elif page=='display':external.draw(ctx,hit,footer)
     elif page=='menu':controls()
     elif page=='remote':remote_controls()
     elif page in ('term-opening','term-error'):term_status()
@@ -750,6 +752,12 @@ def event(k,d):
     last_action=now()
     global cursor,more,chosen,busy,request_id,files_return,drop_status
     if d and not on_desk and not term_visible and not aquarium:
+        if page=='display':
+            dest=external.action(k)
+            if dest=='local':desktop_command('show')
+            elif dest:page=dest
+            dirty=True
+            return
         if page=='files':
             if files.event(k)=='exit':
                 page=files_return
@@ -893,7 +901,10 @@ def original_event(k,d):
         if k in held: keys.put((k,False));held.discard(k)
         return
     if not term_visible and (k=='desktop' or (page=='live' and desktop_target(k)) or (page=='menu' and k=='run' and desktop_target(k))):
-        desktop_command('show')
+        for button in list(held):original_event(button,False)
+        external.open(page)
+        page='display'
+        dirty=True
         return
     if page=='live' and k in ('left','right','up','down','ok','back','esc','view','appsw','run','power','edit','ptt') and not term_visible:
         if ready and k not in held:
@@ -1084,6 +1095,12 @@ while True:
         dirty=True
     term_state()
     readpads()
+    display_change=external.poll()
+    if display_change:
+        if page=='display' and display_change=='live':
+            page='live'
+            last_action=now()
+        dirty=True
     if home_active:
         if on_desk:desktop_state()
         while poll(ev):pass

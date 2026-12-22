@@ -32,6 +32,12 @@ Each .nx file begins with a 64-byte signature over the remaining zlib-compressed
 
 The [0.8 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.8) has its own signed checksum list. Verify its files in a separate directory with the commands above. On first launch the signed panel checks the compressed download, verifies the original executable against the SHA-256 in [engine.py](motion/engine.py) and installs it under the desktop user's data directory. Later starts check the cached binary before launch. The adapters and scene assets are included in the signed panel itself. See [build details and licenses](motion/).
 
+## External Display in 0.14
+
+Verify the [0.14 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.14) with the signed checksums and the same release key. The catalog retains all 19 previous entries. The display worker runs under the panel user. Its temporary TLS certificate is separate from the OTA key.
+
+The signed panel embeds the unmodified [Ubuntu Noble ARM64 Xvfb package](https://ports.ubuntu.com/ubuntu-ports/pool/universe/x/xorg-server/xvfb_21.1.12-1ubuntu1.9_arm64.deb) as `xvfb.deb`. Its SHA-256 is `15827310fc6f356ba8259b102301f5417264f742a9abf3bd7f3487dc1c5ad42c`. The build checked the Ubuntu archive InRelease signature and the package index digest. The packer checks the pinned package digest. On demand the worker extracts it into the private session folder, starts Xvfb with local X authorization and TCP disabled, then discards the folder on exit. Copyright notices are in the package and NOTICES.zip. [Ubuntu source package](https://launchpad.net/ubuntu/+source/xorg-server/2:21.1.12-1ubuntu1.9).
+
 ## Pixel interface and release notes
 
 Verify the [0.13 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.13) in a separate directory using the same public key and OpenSSL commands above. The new signed catalog retains previous versions and their original checksums. The 0.13 panel includes FlopaStore 0.2.0, USB Analyzer, flopaDrop 0.1.0, artwork, update picker and cached release note reader. It reuses the 0.8 FlipCTL 24 download if needed.

@@ -9,6 +9,7 @@ from gi.repository import Gtk,Gdk,Gio,GLib,Wnck,GdkX11
 
 base=Path(__file__).parent
 runtime=Path(os.environ['XDG_RUNTIME_DIR'])
+external=os.environ.get('NX_EXTERNAL')=='1'
 config=runtime/'flopanx-openbox.xml'
 ns='http://openbox.org/3.4/rc'
 ET.register_namespace('',ns)
@@ -97,6 +98,9 @@ osk=None
 def hide():
     global active
     if not active:return
+    if external:
+        Gtk.main_quit()
+        return
     active=False
     popup.hide()
     if osk:osk.hide()
@@ -179,7 +183,7 @@ def files():launch('nemo','--no-desktop',str(Path.home()))
 def web():
     # Use Debian Chromium with its own sandbox and profile. Switchroot's legacy
     # launcher adds unsafe flags, so it isn't used by either browser shortcut.
-    profile=Path.home()/'.local/share/flopanx-web'
+    profile=Path.home()/('.local/share/flopanx-external-web' if external else '.local/share/flopanx-web')
     profile.mkdir(mode=0o700,parents=True,exist_ok=True)
     downloads=Path.home()/'Downloads'
     downloads.mkdir(exist_ok=True)
@@ -214,7 +218,7 @@ button('Keys','input-keyboard',keys)
 clock=Gtk.Label()
 clock.set_name('time')
 box.pack_start(clock,False,False,0)
-button('Flipper','go-previous-symbolic',hide,'toggle')
+if not external:button('Flipper','go-previous-symbolic',hide,'toggle')
 def tick():
     clock.set_text(time.strftime('%H:%M'))
     if wm and wm.poll() is not None:Gtk.main_quit()
