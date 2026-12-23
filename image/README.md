@@ -1,18 +1,44 @@
-# flopaNX Image · 0.7
+# Install flopaNX on a new microSD
 
-Build a complete, flashable card image for a first-generation Nintendo Switch already able to launch Linux via Hekate. This is a separate download from the frontend OTA packages.
+[Back to flopaNX](../README.md) · [Already on 0.7 or later? Update on the console](../GUIDE.md#switch-versions) · [Checksums](#verification)
 
-[Download the image builder for your computer](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7)
+Start with a first-generation Nintendo Switch that already boots Linux through Hekate. The builder creates the complete **0.7** disk image on your computer. After first boot, use Wi-Fi to install panel **0.17**.
 
-## Quick start
+> [!WARNING]
+> Use a separate **16 GB or larger microSD**. Flashing erases the entire target, including emuMMC. Back it up and keep your usual Switch card separate.
 
-1. Allow 20 GB on the computer and use a separate microSD of at least 16 GB. The card does not need to be attached while the file is being built.
-2. Extract **one** ZIP from the release. On Apple silicon choose macOS ARM64. On Intel or AMD computers choose x64.
-3. On macOS open **Build flopaNX.command**. On Windows run **flopaNX-Image.exe**. On Linux run `./flopaNX-Image`. If your OS blocks a download, use the source build below. The binaries have no Apple notarization or Windows publisher certificate.
-4. Wait for the final **SHA-256 verified** message. Allow about 2.6 GB of downloads plus several minutes for image assembly. Interrupted downloads resume on the next run. By default the result is in **Downloads/flopaNX-0.7/flopaNX-0.7.img** under your home folder.
-5. Back up your files. **Flashing will erase every partition on the target, including emuMMC.** Keep your usual Switch card separate. In [balenaEtcher](https://etcher.balena.io/) select the **.img**, double-check the target card and wait for writing and validation. Decline any prompt to format the Linux partition.
-6. Safely eject the card, insert it into the fully powered-off console and start Hekate. Allow autoboot or select **More Configs → flopaNX**. There is no separate partitioning or Flash Linux step.
-7. Give the first boot time to initialize local keys. Press **+** for Wi-Fi, catalog, desktop and shutdown. Apps from the catalog require a network connection. Shut down completely before removing the card.
+## 1. Download one ZIP
+
+Choose the processor of the **computer** you are using. Intel and AMD PCs use x64. Allow **20 GB free** in your home directory and about **2.6 GB of downloads**. You can build the image with the card disconnected.
+
+| Computer | Download | Launch |
+|---|---|---|
+| Mac with Apple silicon | [macOS ARM64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-macOS-arm64.zip) | `Build flopaNX.command` |
+| Intel Mac | [macOS x64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-macOS-x64.zip) | `Build flopaNX.command` |
+| Windows | [x64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-Windows-x64.zip) · [ARM64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-Windows-arm64.zip) | `flopaNX-Image.exe` |
+| Linux | [x64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-Linux-x64.zip) · [ARM64](https://github.com/aifadetri/flopaNX/releases/download/image-v0.7/flopaNX-0.7-Linux-arm64.zip) | `./flopaNX-Image` |
+
+[All downloads and signed checksums](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) · [Verify the ZIP](#verification)
+
+## 2. Build the image
+
+1. Extract the ZIP, then run the file in the **Launch** column. The builder needs no administrator access. The binaries have no Apple notarization or Windows publisher certificate. If your OS blocks a download, use the [source build](#source-build).
+2. Wait for **SHA-256 verified**. If the download stops, launch the same builder again to resume.
+3. Locate `Downloads/flopaNX-0.7/flopaNX-0.7.img` in your home directory. Only this finished file can be flashed. The ZIP, `.fnx` and `.nx` files serve other purposes.
+
+## 3. Write the card
+
+1. Select the **.img** in [balenaEtcher](https://etcher.balena.io/). Double-check the target card and wait for writing and validation. Decline any prompt to format the Linux partition.
+2. Eject the card, insert it into the powered-off Switch and start Hekate. Allow autoboot or select **More Configs → flopaNX**. Skip manual partitioning and **Flash Linux**.
+
+## First boot
+
+1. Let the system initialize its local keys. Press **+**, tap **Wi-Fi** and join a trusted network.
+2. Open **+ → Updates**. On the original FlipCTL 862 you can also use **Settings → Update FlipperOS**. Press **Y** to refresh the list.
+3. Choose **0.17**. Press **A** to review and **A** again to install. Leave Wi-Fi connected while the new panel downloads FlipCTL 24 on its first launch.
+4. Open **+ → Catalog** or [try the included Python sample](../GUIDE.md#python). Shut down fully before removing the card.
+
+**Only older versions appear?** Check the connection, wait a minute and refresh with **Y**. The picker can display cached versions when GitHub is unavailable. If FlipCTL 24 cannot be downloaded, the panel can fall back to 862.
 
 **Testing status** · The image uses Hekate 6.5.6, Switchroot L4T 5.1.2 and FlipCTL 862. It has passed FAT32 and ext4 checks, boot file CRC checks and two first-boot tests on ARM64 snapshots with a test kernel and virtual display. The snapshots initialized distinct local keys and switched from 0.7 to 0.6 and back. Physical Hekate boot of this exact image, Joy-Con behavior on other models and dock support still need testing. It uses automatic desktop login, so protect the card and install only trusted apps.
 

@@ -1,0 +1,47 @@
+name: Switch test result or bug
+description: Share a successful boot, a controller test or a problem with flopaNX.
+title: "[Switch] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying flopaNX. This report is public. Remove serial numbers, network names, IP addresses, pairing codes, keys and personal data from logs and screenshots.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Switch model
+      options:
+        - Switch Lite
+        - Original Switch (V1)
+        - Revised Switch (V2)
+        - Switch OLED
+        - Virtual machine
+        - Other or unknown
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and install method
+      placeholder: "e.g. 0.7 fresh microSD, then 0.17 via Updates"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Working as expected
+        - Partly working
+        - Unable to boot or install
+        - Other problem
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you try and what happened?
+      description: Include the last screen you reached and whether the D-pad, A/B, touch and Wi-Fi worked. For a bug, include the steps, expected result and actual result.
+      placeholder: "Booted from Hekate, opened the catalog and launched an app with A. B returned to the menu."
+    validations:
+      required: true

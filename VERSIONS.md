@@ -1,0 +1,43 @@
+# flopaNX version history
+
+[Update or roll back](GUIDE.md#switch-versions) · [Signed releases](https://github.com/aifadetri/flopaNX/releases) · [Back to flopaNX](README.md)
+
+These are versions of the handheld interface. The [microSD builder](image/) starts at 0.7.
+
+| Version | Interface |
+|---|---|
+| 0.17 | Wi-Fi Monitor, live receive graph and optional owner controls |
+| 0.16 | SSH and SFTP on trusted Wi-Fi with local approval, FlopaStore 0.3.0 |
+| 0.15 | Admin view in Terminal and optional owner setup for password-protected sudo |
+| 0.14 | External Display over Wi-Fi, separate FlipCTL and browser controls |
+| 0.13 | USB hotplug in USB Analyzer and FlopaStore 0.2.0 |
+| 0.12 | flopaDrop for QR pairing, browser transfers and local Python app installation |
+| 0.11 | Files in FlipCTL with storage browsing, previews, copy, folder creation and rename |
+| 0.10.3 | Shared A/B layout for all menus, including HOME and Updates |
+| 0.10.2 | Keep Apps and Settings open when A also sends a mirrored Back event |
+| 0.10.1 | D-pad filtering, signed update checks and HOME notifications |
+| 0.10 | HOME, Control Center, task manager and system monitor |
+| 0.9.2 | Terminal launch, resume and keyboard focus after Desktop mode |
+| 0.9.1 | D-pad navigation and mirrored input fixes |
+| 0.9 | Pixel menus, terminal keyboard and release notes |
+| 0.8 | FlipCTL 24, animated aquarium and idle controls |
+| 0.7 | GitHub updates and version selector |
+| 0.6 | Desktop editor and Python apps |
+| 0.5 | Desktop and pointer controls |
+| 0.4 | Panel and terminal responsiveness improvements |
+| 0.3.1 | flopaNX branding |
+| 0.3 | Terminal and controls |
+| 0.2 | Device view, Wi-Fi and app catalog |
+| 0.1 | Original full-screen panel |
+
+Each version includes the update shortcut in Settings. Earlier versions may lack desktop or network controls. Switching versions keeps your apps, home directory, Wi-Fi profiles, Linux base, FlipCTL, kernel and bootloader in place.
+
+| Offline copies | Before installation |
+|:---:|:---:|
+| ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
+
+## Test notes
+
+**0.17** · A physical Switch Lite downloaded and verified the signed update and booted 0.17 with FlipCTL 24 after a manual reboot. A remote attempt to close 0.16 had left the panel unresponsive. Use **+ → Updates** on the console. [Full test notes](https://github.com/aifadetri/flopaNX/releases/tag/v0.17)
+
+**Earlier versions** · An ARM64 snapshot updated from 0.8 to 0.9 through the public GitHub feed, verified the package and displayed the 0.9 release notes. The official catalog loaded 29 apps during testing. We tested the offline 0.9 → 0.8 → 0.9 switch and reopened the Linux desktop. On an ARM64 snapshot, a Linux virtual controller sending both D-pad buttons and hat events reproduced the double step in 0.9. The same input moved exactly one tile in 0.9.1. In 0.9.2 the terminal opened by controller and touch and retained the same shell across a Desktop mode round trip. In 0.10 we switched sessions, confirmed and cancelled task termination and recovered from a stopped panel using the separate HOME process in an ARM64 snapshot. In 0.10.1 we replayed a D-pad signal with matching keyboard events in HOME, the quick menu, the catalog, the version picker and FlipCTL. Physical testing of 0.10.1 is pending. Run the [controller tests](tests/test_controls.py) with `python3 -m unittest discover -s tests`.
