@@ -126,7 +126,10 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 # @pixels
 import cairo, math, skin, filemanager, pyapps, display
 external=display.Display()
-import sshpanel
+import sshpanel, monitor
+radio_panel=monitor.Monitor()
+term_monitor=False
+term_authorize=False
 ssh=sshpanel.Manager()
 ssh_previous=''
 # Seed independently so one unavailable folder cannot prevent panel startup.
@@ -140,7 +143,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.16')
+version_label=os.environ.get('NX_VERSION','0.17')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -323,7 +326,8 @@ def listing():
         if len(data)>4:
             btn('prev','<',737,516,76,71)
             btn('next','>',1184,516,76,71)
-        footer([('ok',33,335,'A','Connect'),('refresh',498,364,'Y','Rescan'),('back',1024,236,'B','Back')])
+        footer([('ok',33,295,'A','Connect'),('monitor',352,301,'X','Monitor'),
+                ('refresh',677,285,'Y','Rescan'),('back',1024,236,'B','Back')])
     else:
         block(0,0,1280,78,orange)
         px(33,39,'flopaNX   /   App catalog',54,ink)
@@ -400,7 +404,8 @@ def refresh_layer():
     targets.clear()
     color(ink)
     ctx.paint()
-    if page=='ssh':ssh.draw(ctx,footer)
+    if page=='monitor':radio_panel.draw(ctx,footer,battery())
+    elif page=='ssh':ssh.draw(ctx,footer)
     elif page=='files':files.draw(ctx,hit,footer)
     elif page=='display':external.draw(ctx,hit,footer)
     elif page=='menu':controls()
@@ -533,6 +538,10 @@ def listing_open(name,force=False):
     index=0
     if busy:return
     if name=='wifi':
+        if monitor.state()[0] in monitor.BUSY:
+            page='monitor'
+            radio_panel.poll(True)
+            return
         net=[]
         start('scan','Looking for Wi-Fi networks…')
     elif not force and now()-last_list<45:note=''
@@ -573,7 +582,14 @@ def term_status():
     btn('back','B   Cancel' if opening else 'B   Back',513 if opening else 658,432,253,84)
 def term_return(target):
     global term_visible,term_deadline,dirty,page,pointer,last_action
+    global term_authorize,term_monitor
     if term_visible:unmanaged(True)
+    if term_monitor:
+        target='monitor'
+        radio_panel.poll(True)
+        if term_authorize or page=='term-opening':
+            radio_panel.notify('Terminal could not start or was cancelled')
+    term_authorize=term_monitor=False
     term_visible=False
     term_deadline=0
     pointer=None
@@ -604,6 +620,7 @@ def term_command(cmd):
         print('Terminal launch or pipe error',exc,flush=True)
         if term_visible or page=='term-opening':term_return('term-error')
 def term_state():
+    global term_authorize
     global terminal,term_rx,term_visible,term_deadline,page,pointer,term_started
     if terminal is None:return
     data=terminal.stdout.read(4096)
@@ -620,6 +637,11 @@ def term_state():
                 pointer=None
                 term_deadline=0
                 term_command('focus')
+                if term_authorize:
+                    term_authorize=False
+                    term_command('monitor-auth')
+            elif msg==b'MONITOR-ERROR' and term_monitor:
+                radio_panel.notify('Check the access point, driver and owner password')
             elif msg==b'HIDDEN' and term_visible:
                 term_return('live')
     if terminal.poll() is not None:
@@ -759,7 +781,28 @@ def event(k,d):
     if not k:return
     last_action=now()
     global cursor,more,chosen,busy,request_id,files_return,drop_status
+    global term_monitor, term_authorize
     if d and not on_desk and not term_visible and not aquarium:
+        if page=='monitor':
+            result=radio_panel.action(k)
+            dirty=True
+            if result=='back':
+                page='menu'
+            elif result in ('terminal','authorize'):
+                term_monitor=True
+                term_authorize=result=='authorize'
+                term_command('show')
+            return
+        if page=='wifi' and k in ('monitor','run'):
+            if busy and working!='scan':return
+            if busy:
+                request_id+=1
+                busy=False
+            radio_panel.confirm=0
+            radio_panel.poll(True)
+            page='monitor'
+            dirty=True
+            return
         if page=='ssh':
             ssh.action(k)
             if not ssh.screen:page=ssh.origin
@@ -1163,9 +1206,13 @@ while True:
             if pointer=='run' and page=='live' and not term_visible and desktop_target('run'):
                 pointer='desktop'
             # Consume touch-up before another X11 window takes the focus.
-            if pointer not in ('desktop','shell'):event(pointer,True)
+            if page=='monitor' and pointer in ('ok','terminal'):
+                pointer='radio-'+pointer
+            elif pointer not in ('desktop','shell'):event(pointer,True)
         if typ==0x402:
-            if pointer=='desktop':event('desktop',True)
+            if pointer in ('radio-ok','radio-terminal'):
+                if page=='monitor' and not term_visible:event(pointer[6:],True)
+            elif pointer=='desktop':event('desktop',True)
             elif pointer=='shell':
                 if page=='menu' and not more and not term_visible:event('shell',True)
             else:event(pointer,False)
@@ -1173,6 +1220,7 @@ while True:
     if on_desk:continue
     results()
     if files.poll():dirty=True
+    if page=='monitor' and radio_panel.poll():dirty=True
     if confirm and now()>confirm:confirm=0;dirty=True
     if term_visible:
         wait_input(.018)

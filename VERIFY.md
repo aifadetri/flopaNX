@@ -63,3 +63,14 @@ xz -9c unpacked/usr/sbin/sshd > /tmp/nx-resources/sshd.xz
 ```
 
 The signed panel validates the binary before each launch. The listener binds to the private Wi-Fi IPv4 address after local approval and passes each accepted connection to OpenSSH in inetd mode. Each session uses its own temporary file with one approved Ed25519 public key. The host identity stays in `~/.local/share/flopanx-ssh`. The app has no password prompt. Stopping closes the listener and current SSH connections. Files and commands already executed remain on the host. The server updates with the panel, independently of system package upgrades.
+
+## Wi-Fi Monitor · 0.17
+
+Use the [0.17 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.17) and the existing public key. From a clean directory containing the five assets, verify the signature before checking the files.
+
+```sh
+openssl pkeyutl -verify -pubin -inkey /usr/local/share/flopanx/release.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+sha256sum -c SHA256SUMS
+```
+
+The signed 0.17 panel adds the monitor screen and terminal integration. The catalog retains all 22 earlier entries. The embedded third-party packages and notices are unchanged from 0.16. No kernel module, owner helper, access point configuration or privileged installation script is distributed with this release.

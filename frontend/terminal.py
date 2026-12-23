@@ -173,6 +173,16 @@ def admin_view():
         title.set_text('  >_   flopaNX   /   Terminal')
         owner_button.set_label('Admin')
     refocus()
+def start_monitor():
+    if prompt is not None:
+        print('MONITOR-ERROR',flush=True)
+        return
+    if pages.get_visible_child_name()=='shell':
+        admin_view()
+    if not board.get_visible():
+        keyboard()
+    task('monitor')
+
 def task(change):
     global prompt,ctrl,shift,alt,symbols
     if prompt is not None:return
@@ -191,7 +201,20 @@ def task(change):
     term.show()
     argv=['/usr/bin/passwd'] if change else ['/usr/bin/sudo','-k','--','/usr/bin/true']
     success='Password changed.' if change else 'Verified. sudo accepted your password.'
+    if change=='monitor':
+        status.set_text('Wi-Fi Monitor   /   Enter your Linux password   /   Input stays hidden')
+        argv=['/usr/bin/sudo','-k','--','/usr/local/sbin/nxmon','start']
+    def finish_monitor(child,code):
+        if prompt is not child:return False
+        if code!=0:print('MONITOR-ERROR',flush=True)
+        end_task(child,'')
+        admin_view()
+        hide()
+        return False
     def done(child,code):
+        if change=='monitor':
+            GLib.idle_add(finish_monitor,child,code)
+            return
         GLib.idle_add(end_task,child,success if code==0 else
                       'Request failed or cancelled. Try again.')
     term.connect('child-exited',done)
@@ -264,6 +287,7 @@ def handle(fd,cond):
         elif cmd=='hide':hide()
         elif cmd=='focus':focus()
         elif cmd=='keys':keyboard()
+        elif cmd=='monitor-auth':start_monitor()
         elif cmd in ('up','down','right','left','ok','back','esc','run','edit'):
             type_key({'up':'↑','down':'↓','left':'←','right':'→','ok':'ENTER','back':'DEL','esc':'ESC','run':'CTRL C','edit':'TAB'}[cmd])
     return True

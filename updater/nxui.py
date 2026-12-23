@@ -8,6 +8,7 @@ import html, json, re, urllib.request, unicodedata
 # These versions were published together under v0.7. Never assign them the
 # installation instructions from the enclosing release.
 HISTORY={
+    '0.17':'Wi-Fi Monitor. Press +, open Wi-Fi, then press X. Diagnostics work without setup. Switching requires a compatible local owner helper and driver.',
     '0.1':'The original full-screen panel. Use the directional pad, A and B to navigate FlipCTL.',
     '0.2':'Adds the device view, Wi-Fi setup and the application catalog to the original panel.',
     '0.3':'Adds a terminal and a controls menu alongside the full-screen display.',
