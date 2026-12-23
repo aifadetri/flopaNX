@@ -8,7 +8,16 @@
 
 <img src="media/hero.png" width="100%" alt="flopaNX with the orange Wi-Fi Scanner dolphin on a yellow Switch Lite">
 
-<sub><a href="media/hardware.jpg">Real Switch Lite photo</a> · Composite above uses a <a href="media/scanner-dolphin.png">Wi-Fi Scanner screenshot</a> from a flopaNX ARM64 simulation · <a href="https://www.nintendo.com/jp/hardware/switch/lite/">Console render by Nintendo</a></sub>
+<table>
+<tr>
+<td width="62%" align="center"><img src="media/hardware.jpg" width="100%" alt="Real yellow Switch Lite running FlipCTL Wi-Fi Scanner on a wooden desk"></td>
+<td width="38%" align="center"><img src="media/plus10.png" width="100%" alt="Touch controls with the pixel dolphin and six shortcuts"><br><img src="media/desktop.png" width="100%" alt="Linux desktop with the flopaNX pixel sunset"></td>
+</tr>
+</table>
+
+**Switch Lite running Wi-Fi Scanner** · Quick controls and the Linux desktop
+
+<sub>Left · Photo of the console. Right · ARM64 test screenshots. Banner · <a href="media/scanner-dolphin.png">Simulated scanner display</a> on a <a href="https://www.nintendo.com/jp/hardware/switch/lite/">Nintendo render</a>.</sub>
 
 </div>
 
@@ -16,7 +25,19 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 **Experimental community port.** You need a first-generation Switch that can already boot Linux through Hekate. Apps use the hardware available on the Switch. flopaNX does not emulate Flipper One peripherals or replace the console’s system software.
 
+## On the console
+
+| [App catalog](GUIDE.md#handheld-interface) | [FlopaStore](GUIDE.md#usb-analyzer-and-flopastore) | [Files](GUIDE.md#files) |
+|:---:|:---:|:---:|
+| ![Browse apps as cartridges](media/catalog09.png) | ![Browse community apps](media/store13.png) | ![Browse Switch and FlipCTL storage](media/files11.png) |
+| **[Wi-Fi Monitor](GUIDE.md#wi-fi-monitor)** | **[Terminal](GUIDE.md#handheld-interface)** | **[Aquarium](GUIDE.md#handheld-interface)** |
+| ![Receive graph with sample data](media/monitor17.png) | ![Terminal with on-screen keyboard](media/terminal09.png) | ![Pixel dolphin swimming in the aquarium](media/aquarium08.png) |
+
+<sub>ARM64 test screens from several releases. Wi-Fi Monitor shows sample data.</sub>
+
 ## Install flopaNX
+
+**Hardware status** · [0.17 ran on a Switch Lite](VERSIONS.md#test-notes) after a reboot. V1, V2 and OLED still need boot and Joy-Con testing. Dock support is unverified. Switch 2 is outside the scope of this project.
 
 | Starting point | Next step |
 |---|---|
@@ -28,23 +49,6 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 > Use a **separate 16 GB or larger microSD**. Writing the image erases every partition on the target, including emuMMC. Back up the card and double-check the target before flashing.
 
 **Why two versions?** The card builder creates the Linux system with panel **0.7**. The [0.17 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.17) updates the panel. Only the finished `.img` goes into your flashing tool.
-
-## On the console
-
-<table>
-<tr>
-<td width="55%"><img src="media/hardware.jpg" alt="Photo of a Switch Lite running FlipCTL Wi-Fi Scanner"></td>
-<td>
-
-**Switch Lite · real hardware**
-
-Wi-Fi Scanner displaying a WPS warning. The [0.17 update](VERSIONS.md#test-notes) was also verified on a Switch Lite after a reboot.
-
-**V1, V2 and OLED** still need boot and Joy-Con testing. Dock support is unverified. Switch 2 is outside the scope of this project.
-
-</td>
-</tr>
-</table>
 
 ## What to try first
 
