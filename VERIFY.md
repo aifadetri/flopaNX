@@ -43,3 +43,9 @@ The signed panel embeds the unmodified [Ubuntu Noble ARM64 Xvfb package](https:/
 Verify the [0.13 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.13) in a separate directory using the same public key and OpenSSL commands above. The new signed catalog retains previous versions and their original checksums. The 0.13 panel includes FlopaStore 0.2.0, USB Analyzer, flopaDrop 0.1.0, artwork, update picker and cached release note reader. It reuses the 0.8 FlipCTL 24 download if needed.
 
 Release descriptions are untrusted plain text obtained independently of the signed catalog. Only a matching version tag is shown. Images and embedded links are skipped. The cache file is ~/.local/share/flopanx-updates/release-notes.json. A missing or unavailable GitHub API does not prevent verified local installs. Early builds without a matching release have local descriptions.
+
+## Owner setup in 0.15
+
+Download the [0.15 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.15) to their own directory. Verify SHA256SUMS.sig with the trusted public key and OpenSSL 3 as above. The checksum list covers flopaNX-Owner-Mac.zip. If you only downloaded the Mac kit and both checksum files, verify the signature first, then run `grep '  flopaNX-Owner-Mac.zip$' SHA256SUMS | shasum -a 256 -c -`. Confirm that the ZIP shows OK.
+
+The Mac creates a separate, personalized Switchroot update locally. It contains a password hash. Keep it private. The public signed OTA package never contains account credentials or the owner installer.
