@@ -126,6 +126,9 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 # @pixels
 import cairo, math, skin, filemanager, pyapps, display
 external=display.Display()
+import sshpanel
+ssh=sshpanel.Manager()
+ssh_previous=''
 # Seed independently so one unavailable folder cannot prevent panel startup.
 for install in (pyapps.install_drop, pyapps.install_store, pyapps.install_usb):
     try:
@@ -137,7 +140,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.14')
+version_label=os.environ.get('NX_VERSION','0.16')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -234,6 +237,10 @@ def controls():
     px(133,37,'flopaNX',54,orange)
     px(390,38,version_label+'   /   FlipCTL '+('24' if port==8898 else '862 fallback'),33,orange)
     skin.battery(ctx,battery())
+    if ssh.state['state']=='on':
+        block(856,10,205,56,orange,10)
+        px(958,38,'SSH  ON  >',35,ink,190,True)
+        hit('ssh-card',850,0,222,77)
     skin.art(ctx,'quick',(0,99,557,720),0,78,423,532)
     for i,(k,title) in enumerate(extra if more else quick):
         x,y=472+(i%2)*396,115+(i//2)*162
@@ -393,7 +400,8 @@ def refresh_layer():
     targets.clear()
     color(ink)
     ctx.paint()
-    if page=='files':files.draw(ctx,hit,footer)
+    if page=='ssh':ssh.draw(ctx,footer)
+    elif page=='files':files.draw(ctx,hit,footer)
     elif page=='display':external.draw(ctx,hit,footer)
     elif page=='menu':controls()
     elif page=='remote':remote_controls()
@@ -752,6 +760,18 @@ def event(k,d):
     last_action=now()
     global cursor,more,chosen,busy,request_id,files_return,drop_status
     if d and not on_desk and not term_visible and not aquarium:
+        if page=='ssh':
+            ssh.action(k)
+            if not ssh.screen:page=ssh.origin
+            dirty=True
+            return
+        if page=='menu' and k=='ssh-card':
+            ssh.card()
+            if ssh.screen:
+                page='ssh'
+                ssh.origin='menu'
+                dirty=True
+            return
         if page=='display':
             dest=external.action(k)
             if dest=='local':desktop_command('show')
@@ -886,7 +906,9 @@ def event(k,d):
         k=='ota' or (k=='ok' and live and nx_target())):
         for key in list(held): original_event(key,False)
         try:
-            if show_updates(globals()):os._exit(71)
+            if show_updates(globals()):
+                ssh.shutdown()
+                os._exit(71)
         except Exception:
             import traceback
             traceback.print_exc()
@@ -1095,6 +1117,17 @@ while True:
         dirty=True
     term_state()
     readpads()
+    ssh.poll(native_input(),page=='ssh' and not home_active)
+    if ssh.screen and page=='live':
+        ssh.origin='live'
+        page='ssh'
+        dirty=True
+    elif page=='ssh' and not ssh.screen:
+        page=ssh.origin
+        dirty=True
+    if ssh_previous!=ssh.state['state']:
+        ssh_previous=ssh.state['state']
+        dirty=True
     display_change=external.poll()
     if display_change:
         if page=='display' and display_change=='live':
@@ -1116,7 +1149,9 @@ while True:
             continue
     while poll(ev):
         typ=struct.unpack_from('I',ev)[0]
-        if typ==0x100:sys.exit(0)
+        if typ==0x100:
+            ssh.shutdown()
+            sys.exit(0)
         if typ==0x200:dirty=True
         keyboard_event(typ,ev)
         if typ==0x401:

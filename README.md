@@ -14,6 +14,21 @@
 
 Run FlipCTL on the console, switch to a Linux desktop, write a Python app and run it back on the amber display.
 
+## SSH and SFTP · 0.16
+
+Install [0.16](https://github.com/aifadetri/flopaNX/releases/tag/v0.16) in **+ → Updates**. Install [flopaSSH](https://aifadetri.github.io/FlopaStore/apps/flopassh/) in **FlopaStore → Browse → Switch only**. The panel includes the OpenSSH server and upgrades unmodified FlopaStore 0.1.0 and 0.2.0 clients to 0.3.0.
+
+1. On the same trusted Wi-Fi, transfer your laptop’s Ed25519 **public .pub file** to the flopaDrop Inbox. Keep the private key on your computer.
+2. Open **Apps → Network → flopaSSH**. Use **A** on Server. Match the fingerprint against `ssh-keygen -lf ~/.ssh/id_ed25519.pub` on your laptop before pressing **X**. This approves full access as the Ubuntu user flopa.
+3. Use the SSH command on the screen. **Right → A** shows the QR code and host fingerprint. Verify both lines of the fingerprint before accepting on your laptop. See the [SSH and SFTP guide](https://github.com/aifadetri/FlopaStore/tree/main/apps/flopassh).
+4. **B** leaves the service running for the rest of the timer. Stop with **A** twice on Server or tap **SSH ON** in **+** to open the connection card and choose **Stop SSH**.
+
+| Approve one laptop key | Connect from the same Wi-Fi |
+|:---:|:---:|
+| ![Review the client fingerprint](media/review16.png) | ![Connection details and host key](media/ssh16.png) |
+
+These are ARM64 simulation screenshots. Use the IP and fingerprints on your own console. The default is off. Each session lasts 15, 30 or 60 minutes and allows a single key on the selected Wi-Fi subnet. No owner setup is needed. The service runs with desktop user permissions and does not change system SSH settings.
+
 ## Terminal admin · 0.15
 
 Install [0.15](https://github.com/aifadetri/flopaNX/releases/tag/v0.15) from **+ → Updates**. Open **+ → Terminal → Admin** to see the host account status. After enrollment, **Check sudo** verifies the password and **Change password** opens the Ubuntu password prompt in a separate terminal. Input stays hidden. Your original shell remains open.
@@ -99,7 +114,7 @@ Select **Files** in the English FlipCTL 24 main menu. You can also press **+**, 
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.15**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.16**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -155,9 +170,9 @@ The original FlipCTL 24 executable and aquarium artwork are unchanged. See [the 
 |---|---|
 | Fresh microSD | [Full image downloader](https://github.com/aifadetri/flopaNX/releases/tag/image-v0.7) for macOS, Windows or Linux |
 | Already on 0.6 | [One-time frontend upgrade](https://github.com/aifadetri/flopaNX/releases/tag/v0.7) |
-| Already on 0.7 or later | **+ → Updates → 0.15** |
+| Already on 0.7 or later | **+ → Updates → 0.16** |
 
-For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.15 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
+For a fresh install, extract the ZIP for your computer and run the downloader. It fetches Switchroot, Hekate and flopaNX and produces **flopaNX-0.7.img** in your Downloads/flopaNX-0.7 folder. Allow 20 GB of free space. The image boots 0.7. Install 0.16 from the console after connecting to Wi-Fi. The [install guide](image/) covers verification, flashing and first boot.
 
 > **Use a separate 16 GB or larger card.** Flashing erases the entire selected card, including emuMMC. Back it up first. Once written, start Hekate and allow autoboot or select **More Configs → flopaNX**. The console must already be able to boot Linux through Hekate.
 
@@ -208,10 +223,11 @@ If a new version or its notes are missing just after publication, wait a minute 
 flopaNX recognizes the highlighted English settings row in builds 862 and 24 and opens its own full-screen picker. **Reinstall FlipperOS** is a separate command. The picker can use local copies if GitHub is unavailable.
 
 <details>
-<summary><strong>Twenty-one compatible frontend versions</strong> · 0.1 to 0.15</summary>
+<summary><strong>Twenty-two compatible frontend versions</strong> · 0.1 to 0.16</summary>
 
 | Version | Interface |
 |---|---|
+| 0.16 | SSH and SFTP on trusted Wi-Fi with local approval, FlopaStore 0.3.0 |
 | 0.15 | Admin view in Terminal and optional owner setup for password-protected sudo |
 | 0.14 | External Display over Wi-Fi, separate FlipCTL and browser controls |
 | 0.13 | USB hotplug in USB Analyzer and FlopaStore 0.2.0 |
@@ -246,7 +262,7 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.15 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.16 panel, desktop, terminal, editor and sample Python app.
 - [External Display](pixels/external.py) runs the [browser client](pixels/display.html) on demand. The package embeds Ubuntu ARM64 Xvfb and reuses the QR generator in flopaDrop.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.

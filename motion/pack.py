@@ -14,7 +14,7 @@ def sources(resources):
     assert sources['pyapps.py'].count(marker)==1
     sources['pyapps.py']=sources['pyapps.py'].replace(marker,repr(drop))
     for filename,tag,sha in (
-        ('FlopaStore.fap.py','flopastore','2c7780e51474f13938637566cc263bc5b57809ef3f3c0b57b826784a9e7c0112'),
+        ('FlopaStore.fap.py','flopastore','bf9330a268ce8532a2034aeff23450566ea02b5f0bb06cfb484e7c192ed7f610'),
         ('usb-analyzer.fap.py','usbanalyzer','bb8c20188c3156a32c1970629f277dda28a646440cdd347c5bfd48d58165c1c0'),
     ):
         data=(resources/filename).read_bytes()
@@ -39,6 +39,12 @@ def sources(resources):
     bundle['display_qr.py']=base64.b64encode(drop.split(b'"""Transfers scoped to three destinations')[0]).decode()
     for name in ('display.py','external.py','display.html'):
         bundle[name]=base64.b64encode((assets/name).read_bytes()).decode()
+    import lzma
+    ssh=(resources/'sshd.xz').read_bytes()
+    if hashlib.sha256(lzma.decompress(ssh)).hexdigest()!='092b9a55c07b9f8c3b089e0461d00d375e8f8dac4ac7754e2363361a3b7846b0':
+        raise ValueError('Expected Ubuntu noble-security ARM64 OpenSSH 9.6p1-3ubuntu13.20')
+    bundle['sshd.xz']=base64.b64encode(ssh).decode()
+    bundle['sshpanel.py']=base64.b64encode((assets/'sshpanel.py').read_bytes()).decode()
     deb=(resources/'xvfb.deb').read_bytes()
     if hashlib.sha256(deb).hexdigest()!='15827310fc6f356ba8259b102301f5417264f742a9abf3bd7f3487dc1c5ad42c':
         raise ValueError('Expected Ubuntu noble-updates ARM64 xvfb 21.1.12-1ubuntu1.9')

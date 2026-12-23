@@ -21,12 +21,13 @@ Use Python 3, Clang and ld.lld, with an upstream MCU source checkout at tag 0.2.
 ```sh
 python3 motion/build.py /path/to/flipperone-mcu-firmware /tmp/nx-resources
 curl -fL https://github.com/aifadetri/flopaDrop/releases/download/v0.1.0/flopaDrop.fap.py -o /tmp/nx-resources/flopaDrop.fap.py
-curl -fL https://github.com/aifadetri/FlopaStore/releases/download/v0.2.0/FlopaStore.fap.py -o /tmp/nx-resources/FlopaStore.fap.py
+curl -fL https://github.com/aifadetri/FlopaStore/releases/download/v0.3.0/FlopaStore.fap.py -o /tmp/nx-resources/FlopaStore.fap.py
 curl -fL https://raw.githubusercontent.com/flipperdevices/flipctl-apps/916fa35ad3f2c59b27456ca4c8cd18a56370559e/apps/USB/usb-analyzer.fap.py -o /tmp/nx-resources/usb-analyzer.fap.py
+# Also provide xvfb.deb and sshd.xz as described in ../VERIFY.md.
 python3 motion/pack.py /tmp/nx-resources > /tmp/nx-sources.json
 ```
 
-The packer verifies SHA-256 digests for flopaDrop 0.1.0, FlopaStore 0.2.0 and the unmodified USB Analyzer and embeds them in pyapps.py. The first two go under Apps/Local and the analyzer goes under Apps/USB before FlipCTL starts. The packer inlines the Python modules and HOME controls, the ARM64 scene renderer, the profile adapter and the sprites, [pixel UI](../pixels/) and release browser into the panel before signing. The files in frontend/ are source inputs. Deployment requires the signed release. The upstream overlay digest is recorded in [the build manifest](flipctl-24.json). See [credits and licenses](NOTICE.md).
+The packer verifies SHA-256 digests for flopaDrop 0.1.0, FlopaStore 0.3.0 and the unmodified USB Analyzer and embeds them in pyapps.py. The first two go under Apps/Local and the analyzer goes under Apps/USB before FlipCTL starts. The packer inlines the Python modules and HOME controls, the ARM64 scene renderer, the profile adapter and the sprites, [pixel UI](../pixels/) and release browser into the panel before signing. The files in frontend/ are source inputs. Deployment requires the signed release. The upstream overlay digest is recorded in [the build manifest](flipctl-24.json). See [credits and licenses](NOTICE.md).
 
 ## Recovery
 

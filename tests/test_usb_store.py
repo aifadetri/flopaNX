@@ -95,6 +95,12 @@ class BundleTests(Setup):
         self.assertFalse(other.exists())
         self.assertEqual(mine.read_bytes(), b'local edits')
 
+    def test_upgrade_020(self):
+        self.app.write_bytes(b'old-020')
+        with patch.object(pyapps,'STORE_020',hashlib.sha256(b'old-020').hexdigest()):
+            pyapps.install_store()
+        self.assertEqual(self.app.read_bytes(), self.after)
+
     def test_failed_upgrade_keeps_old_copy(self):
         self.app.write_bytes(self.before)
         with patch.object(os,'replace',side_effect=OSError('disk error')):

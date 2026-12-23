@@ -72,6 +72,7 @@ def install_drop():
 
 STORE_BUNDLE = b''  # @flopastore
 USB_BUNDLE = b''  # @usbanalyzer
+STORE_020 = '2c7780e51474f13938637566cc263bc5b57809ef3f3c0b57b826784a9e7c0112'
 STORE_010 = '9e322492c093697bf3725e63ecdd1a91c07dff4fe9860ecf6967e621078323e6'
 
 
@@ -119,7 +120,7 @@ def install_store():
 
     if not os.path.lexists(target):
         publish(target, STORE_BUNDLE)
-    elif identify(target) == STORE_010:
+    elif identify(target) in (STORE_010, STORE_020):
         publish(target, STORE_BUNDLE, replace=True)
     elif identify(target) != current:
         # Never destroy a local edit or overwrite a future self-update.

@@ -49,3 +49,17 @@ Release descriptions are untrusted plain text obtained independently of the sign
 Download the [0.15 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.15) to their own directory. Verify SHA256SUMS.sig with the trusted public key and OpenSSL 3 as above. The checksum list covers flopaNX-Owner-Mac.zip. If you only downloaded the Mac kit and both checksum files, verify the signature first, then run `grep '  flopaNX-Owner-Mac.zip$' SHA256SUMS | shasum -a 256 -c -`. Confirm that the ZIP shows OK.
 
 The Mac creates a separate, personalized Switchroot update locally. It contains a password hash. Keep it private. The public signed OTA package never contains account credentials or the owner installer.
+
+## SSH in 0.16
+
+Verify [the 0.16 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.16) with the same public key. The panel includes the unchanged ARM64 `usr/sbin/sshd` from Ubuntu noble-security `openssh-server` 1:9.6p1-3ubuntu13.20. See the OpenSSH copyright file in NOTICES.zip. We verified the Ubuntu archive InRelease signature with the system Ubuntu archive keyring, then the main binary-arm64 index and the package SHA-256. To prepare the packer input, use the following commands in an empty build folder on Linux.
+
+```sh
+curl -fL https://ports.ubuntu.com/ubuntu-ports/pool/main/o/openssh/openssh-server_9.6p1-3ubuntu13.20_arm64.deb -o server.deb
+echo 'b92ea0f51fdd8c8f2bd52f72d22d01d0bcc7d582fc56bb0ede0af55a65a7f6d3  server.deb' | sha256sum -c -
+dpkg-deb -x server.deb unpacked
+echo '092b9a55c07b9f8c3b089e0461d00d375e8f8dac4ac7754e2363361a3b7846b0  unpacked/usr/sbin/sshd' | sha256sum -c -
+xz -9c unpacked/usr/sbin/sshd > /tmp/nx-resources/sshd.xz
+```
+
+The signed panel validates the binary before each launch. The listener binds to the private Wi-Fi IPv4 address after local approval and passes each accepted connection to OpenSSH in inetd mode. Each session uses its own temporary file with one approved Ed25519 public key. The host identity stays in `~/.local/share/flopanx-ssh`. The app has no password prompt. Stopping closes the listener and current SSH connections. Files and commands already executed remain on the host. The server updates with the panel, independently of system package upgrades.
