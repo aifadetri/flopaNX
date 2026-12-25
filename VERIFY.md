@@ -100,3 +100,11 @@ The service updates the kernel size with resizepart, runs resize2fs and compares
 When the new partition table passes verification but the kernel still reports the old size, the worker stays enabled for one additional boot. That pass requires the target partition size before it can resize ext4. The device report reads a short stage message from `/var/lib/flopanx-expansion.log`. The sector backup remains private.
 
 The [radio controls](pixels/radios.py) use the local session's NetworkManager, BlueZ and rfkill permissions. No sudo password is needed to open diagnostics.
+
+## Backup GPT recovery
+
+The 0.18.2 [wizard](pixels/setup_view.py) offers a separate confirmation after a GPT report. The report alone cannot authorize a disk write. The [one-shot worker](owner/expand.py) rechecks the running root, card geometry, stock sector zero digest, FAT label and ext4 identity. It requires a blank primary GPT area and validates the backup header and entry array against the [UEFI GPT format](https://uefi.org/sites/default/files/resources/UEFI_Spec_2_6_Errata_B.pdf#page=189). The supported layout has 512-byte sectors and 128 entries of 128 bytes each. Reads use fixed offsets and sizes.
+
+The backup table must be empty or contain at most one Linux filesystem or Microsoft basic data entry starting before the stock Linux partition, with an optional Microsoft reserved entry entirely before the Linux partition. Unknown types, overlapping entries, separate surviving volumes and bad checksums stop the operation. These tests cannot prove the remaining space has no valuable files. Keep an independent full backup.
+
+Before growth, the worker saves the MBR and last 33 sectors to root-only files in `/var/lib/flopanx-mbr.before` and `/var/lib/flopanx-gpt.before`. It rechecks the metadata, clears the eight-byte signature in the last sector and verifies the read-back before growing Linux. Never restore old partition metadata over the expanded filesystem.

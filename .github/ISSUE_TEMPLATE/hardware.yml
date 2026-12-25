@@ -23,7 +23,7 @@ body:
     id: version
     attributes:
       label: Version and install method
-      placeholder: "e.g. 0.7 fresh microSD, then 0.18.1 via Updates"
+      placeholder: "e.g. 0.7 fresh microSD, then 0.18.2 via Updates"
     validations:
       required: true
   - type: dropdown

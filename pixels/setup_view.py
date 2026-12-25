@@ -17,6 +17,7 @@ class Setup:
         self.next = 0
         self.options = [False, False]
         self.card = None
+        self.gpt = False
 
     def open(self, automatic=False):
         self.__init__()
@@ -34,12 +35,15 @@ class Setup:
                      used.f_blocks * used.f_frsize < total*512*.93))
             self.available = [not self.admin, (size == storage.FACTORY and size < total) or retry]
             self.options = self.available[:]
+            self.gpt = size == storage.FACTORY and size < total and device.gpt_candidate()
             if storage.LINK.is_symlink() and device.last_report().startswith('SD4  Restart'):
                 self.screen = 'resume'
                 return True
             if len(previous) == 4 and previous[0] == 'pending':
                 if previous[1] == device.boot_id():
                     self.screen = 'staged'
+                elif self.gpt and previous[3] == '1' and (previous[2] == '0' or self.admin):
+                    self.screen = 'choose'
                 else:
                     failed = []
                     if previous[2] == '1' and not self.admin:
@@ -63,9 +67,9 @@ class Setup:
                 return False
         return True
 
-    def save(self, secret):
+    def save(self, secret, repair):
         try:
-            device.stage(secret, self.options[1], self.card)
+            device.stage(secret, self.options[1], self.card, repair=repair)
             try:
                 device.mark('pending %s %d %d' % (device.boot_id(), *self.options))
             except OSError:
@@ -161,9 +165,14 @@ class Setup:
                 self.shift = self.symbols = False
                 self.value = self.message = ''
             return
-        if self.screen == 'confirm' and key in ('apply','run'):
+        apply = self.screen == 'confirm' and key in ('apply','run')
+        repair = self.screen == 'repair' and key in ('approve','ok')
+        if apply and self.gpt and self.options[1]:
+            self.screen = 'repair'
+            return
+        if apply or repair:
             self.screen = 'saving'
-            worker = threading.Thread(target=self.save, args=(self.secret,))
+            worker = threading.Thread(target=self.save, args=(self.secret,repair))
             self.secret = ''
             worker.start()
 
@@ -176,7 +185,7 @@ class Setup:
         skin = g['skin']
         block(0,0,1280,82,amber)
         px(38,40,'flopaNX    /    DEVICE SETUP',49,ink)
-        px(965,40,g.get('version_label','0.18.1'),36,ink,140,True)
+        px(965,40,g.get('version_label','0.18.2'),36,ink,140,True)
         skin.battery(g['ctx'],g['battery'](),fg=ink)
         if self.screen == 'choose':
             px(46,145,'Make this Switch yours',61,paper)
@@ -199,28 +208,40 @@ class Setup:
             block(48,495,max(8,1184*self.card[1]/self.card[2]),15,amber)
             hint = ('Continue and apply before restarting to grow storage.' if self.admin
                     else 'Automatic login stays on. Your password is for sudo only.')
+            if self.gpt and self.options[1]:
+                hint = 'GPT detected. Review recovery before restarting.'
             px(48,552,self.message or hint,35,muted)
             btn('back','B   LATER',44,607,363,84,False,28)
             btn('next','A   CONTINUE' if self.cursor==2 else 'CONTINUE',435,607,799,84,self.cursor==2,30)
             return
         grow = self.options[1]
+        advice = 'Close, then press + and R to retry.'
+        if 'GPT' in self.message:
+            advice = ('Close, then press + and R to review recovery.' if self.gpt
+                      else 'Stop here. Take a photo of Diagnostics for support.')
         actions = '  +  '.join(t for t,on in zip(('Set sudo password','Expand to '+getattr(self,'target','')),self.options) if on)
         title,lines = {
             'confirm':('Ready to apply?',(actions,
                 'Dedicated flopaNX card only. Back up your files first.' if grow else 'Your existing files and storage size stay unchanged.',
                 'This uses all unallocated space. Keep the charger connected.' if grow else 'Automatic login stays on. Keep this card private.',
                 'Save open work. Setup runs once at the next boot.')),
+            'repair':('Review GPT recovery',(
+                'Only for a dedicated flopaNX card with a full backup.',
+                'If verified, the old GPT signature will be cleared.',
+                'Growing Linux can destroy old data beyond the image.',
+                'Shared card, emuMMC or unsure? Press B to cancel.')),
             'saving':('Preparing setup',('Checking FLOPAOS and staging the boot update.','Keep the console powered on.')),
             'staged':('Restart required',('Setup is queued on this microSD.','Restart into flopaNX to apply your choices.','Keep power connected until the menu appears.')),
             'resume':('One more restart',('The partition grew. Linux needs to reload its size.',
                       'Restart into flopaNX to finish growing ext4.', 'Keep the charger connected.')),
             'done':('Setup complete',('Sudo access enabled' if getattr(self,'admin',False) else 'Sudo setup skipped',
                     'Linux partition   /   '+getattr(self,'size',''), 'Check sudo in Terminal > Admin.')),
-            'error':('Setup needs attention',(self.message,'Close, then press + and R to retry.','Keep the card intact. Do not format it.'))
+            'error':('Setup needs attention',(self.message,advice,'Keep the card intact. Do not format it.'))
         }[self.screen]
         px(55,178,title,69,amber,1175)
+        spacing = 62 if self.screen == 'repair' else 75
         for i,line in enumerate(lines):
-            px(58,282+i*75,line,42 if i==0 else 37,paper if i==0 else muted,1170)
+            px(58,282+i*spacing,line,42 if i==0 else 37,paper if i==0 else muted,1170)
         if self.screen in ('error','done','staged','resume'):
             btn('view','Y   Diagnostics',46,490,380,78,False,23)
         if self.screen == 'saving':
@@ -228,7 +249,12 @@ class Setup:
             block(56+int(time.monotonic()*380)%948,590,210,16,amber)
         elif self.screen == 'confirm':
             btn('back','B   BACK',46,605,371,86)
-            btn('apply','X   APPLY ON NEXT BOOT',449,605,783,86,True,28)
+            label = 'X   REVIEW GPT RECOVERY' if self.gpt and grow else 'X   APPLY ON NEXT BOOT'
+            btn('apply',label,449,605,783,86,True,28)
+        elif self.screen == 'repair':
+            # Keep consent outside the previous Apply button's touch area.
+            btn('back','B   CANCEL',46,519,371,80)
+            btn('approve','A   I BACKED UP / APPLY',449,519,783,80,True,28)
         elif self.screen in ('staged','resume'):
             btn('back','B   LATER',46,605,371,86)
             btn('reboot','A   RESTART NOW',449,605,783,86,True,28)

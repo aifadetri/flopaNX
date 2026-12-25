@@ -2,7 +2,7 @@
 
 [Install](image/) · [Update or roll back](#switch-versions) · [Version history](VERSIONS.md) · [Back to flopaNX](README.md)
 
-This guide covers the 0.18.1 panel with FlipCTL 24. Some screenshots show earlier versions. If you have just written a fresh card, [finish the first update](image/#first-boot) before following the tour.
+This guide covers the 0.18.2 panel with FlipCTL 24. Some screenshots show earlier versions. If you have just written a fresh card, [finish the first update](image/#first-boot) before following the tour.
 
 | On the Switch | With a computer |
 |---|---|
@@ -18,7 +18,7 @@ This guide covers the 0.18.1 panel with FlipCTL 24. Some screenshots show earlie
 
 If your controller reports the buttons in reverse, hold **HOME → Controls → A / B in all menus** and tap the row to switch from **Switch** to **Alternate**. The change applies immediately.
 
-Save your work, connect to Wi-Fi and open **+ → Updates → 0.18.1**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
+Save your work, connect to Wi-Fi and open **+ → Updates → 0.18.2**. Press **A** to review and **A** again to install. If your cursor skips, tap **Updates** and use the on-screen buttons. On older versions, wait a minute and press **Y** if the new version is missing. The update closes terminal and desktop sessions. Linux stays up.
 
 **Adaptive** merges duplicate D-pad and keyboard signals and preserves fast taps. If hardware still repeats a step, hold **HOME → Controls → D-pad filter** and choose **Strict**. It ignores identical controller presses less than 125 ms apart.
 
@@ -161,7 +161,7 @@ These are ARM64 simulation screenshots. Use the IP and fingerprints on your own 
 
 ## Device setup
 
-After installing 0.18.1, let FlipCTL start. The wizard appears if the stock card has room to grow or the local account still needs setup. To return later, press **+** and then **R**, or tap **Device setup** in the lower left. **B** skips the wizard. The base image still starts with 0.7 until you install the OTA.
+After installing 0.18.2, let FlipCTL start. The wizard appears if the stock card has room to grow or the local account still needs setup. To return later, press **+** and then **R**, or tap **Device setup** in the lower left. **B** skips the wizard. The base image still starts with 0.7 until you install the OTA.
 
 1. Save your work, end remote sessions and back up the card. Use a dedicated flopaNX microSD. Connect power and charge to at least 40%.
 2. Tap a row to toggle it or use the D-pad and **A**. Select **Continue**.
@@ -171,6 +171,17 @@ After installing 0.18.1, let FlipCTL start. The wizard appears if the stock card
 6. Review the result on the Switch. Test the password with **+ → Terminal → Admin → Check sudo**. To see the Linux filesystem size, use `df -h /` in Terminal. Filesystem overhead and reserved space reduce available capacity.
 
 **Troubleshooting.** If the wizard cannot mount FLOPAOS, use the local console session and check the card for a pending update. Let that update complete first. If setup reports a problem, check both results separately and reopen Device setup. After an interrupted expansion, the wizard can finish growing ext4 on an already expanded stock partition. Do not format the card. A panel downgrade cannot undo partition growth or cancel a queued boot job.
+
+### Backup GPT recovery
+
+**Only for a dedicated flopaNX microSD.** If the card is shared, has emuMMC or contains old files you want to recover, cancel. An old partition may still contain useful data even if its beginning was overwritten. Save a full backup on another device before continuing. Expansion is permanent.
+
+1. Install **0.18.2** from Updates. Keep the charger connected and the battery at 40% or higher.
+2. For a previous **SD1 GPT signature detected** report, press **+**, then **R**. Select **Expand Linux storage → Continue → X Review GPT recovery**. The first boot check on a newly detected card may ask you to reopen setup before this option appears.
+3. Review the risk. Press **B** to cancel or **A** to confirm after backing up. Wait for **Restart required** and restart into flopaNX. Follow any additional restart prompt.
+4. Check the partition and filesystem in **Y → Diagnostics**. An unsupported layout or bad checksum stops recovery. Leave the card intact and share the diagnostic screen if you need help.
+
+The [boot checks](VERIFY.md#backup-gpt-recovery) only allow a narrow set of old layouts. Installing the OTA alone cannot authorize recovery.
 
 ### Device diagnostics from 0.18.1
 
@@ -185,7 +196,7 @@ Press **Y** in Device setup or open **HOME → Settings → System → Device di
 
 Open **+ → Terminal → Admin** to see the host account status. After enrollment, **Check sudo** verifies the password and **Change password** opens the Ubuntu password prompt in a separate terminal. Input stays hidden. Your original shell remains open.
 
-For first setup use [Device setup](#device-setup) directly on 0.18.1. The [Windows, Linux or macOS owner kit](owner/) remains available for earlier panels. Switching panel versions leaves the account settings intact.
+For first setup use [Device setup](#device-setup) directly on 0.18.2. The [Windows, Linux or macOS owner kit](owner/) remains available for earlier panels. Switching panel versions leaves the account settings intact.
 
 | First use | Enrolled account |
 |:---:|:---:|
@@ -230,7 +241,7 @@ flopaNX recognizes the highlighted English settings row in builds 862 and 24 and
 
 ## Under the hood
 
-- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.18.1 panel, desktop, terminal, editor and sample Python app.
+- [Frontend](frontend/) and [motion adapters](motion/) contain the 0.18.2 panel, desktop, terminal, editor and sample Python app.
 - [External Display](pixels/external.py) runs the [browser client](pixels/display.html) on demand. The package embeds Ubuntu ARM64 Xvfb and reuses the QR generator in flopaDrop.
 - [HOME](pixels/home.py), [views](pixels/homeview.py), [hardware controls](pixels/systeminfo.py) and [panel integration](motion/bridge.py) run in the current user session.
 - [Updater](updater/) verifies the catalog and packages, then starts the selected interface as the desktop user. The launcher checks the panel at startup. The original FlipCTL 862 remains installed for recovery.

@@ -144,7 +144,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.18.1')
+version_label=os.environ.get('NX_VERSION','0.18.2')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'

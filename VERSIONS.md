@@ -6,6 +6,7 @@ These are versions of the handheld interface. The [microSD builder](image/) star
 
 | Version | Interface |
 |---|---|
+| 0.18.2 | [Backup GPT recovery](GUIDE.md#backup-gpt-recovery) with separate consent and verification before expansion |
 | 0.18.1 | [Device diagnostics](GUIDE.md#device-diagnostics-from-0181), microSD expansion recovery and Wi-Fi and Bluetooth controls |
 | 0.18 | [Device setup](GUIDE.md#device-setup) for a local sudo password and microSD expansion |
 | 0.17 | Wi-Fi Monitor, live receive graph and optional owner controls |
@@ -39,6 +40,8 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 | ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
 
 ## Test notes
+
+**0.18.2** · On an ARM64 VM with a 128 GiB virtual card, an eligible backup GPT was saved and its signature cleared before growth. A shared layout and a damaged header were refused. Hardware testing is pending.
 
 **0.18.1** · Tested the signed panel on 16 GiB and 128 GiB ARM64 virtual cards. A forced partition refresh failure exercised the extra boot for ext4. Both cards passed filesystem checks. NetworkManager controlled simulated Wi-Fi devices and a delayed D-Bus service simulated BlueZ. Physical Switch testing is pending.
 

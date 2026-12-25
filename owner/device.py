@@ -46,8 +46,9 @@ def password_ok(value):
     return 12 <= len(value) <= 64 and value.isascii() and value.isprintable() and value.strip() == value
 
 
-def archive(secret, grow):
+def archive(secret, grow, repair=False):
     require(secret or grow, 'Select an action.')
+    require(not repair or grow, 'GPT recovery requires storage expansion.')
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w:gz', format=tarfile.USTAR_FORMAT) as tar:
         def add(name, mode, body):
@@ -72,7 +73,10 @@ def archive(secret, grow):
             add(kit.PROGRAM, 0o700, kit.APPLY)
             add(kit.REQUEST, 0o600, b'flopa:'+hashed+b'\n')
         if grow:
-            add(str(expand.UNIT)[1:], 0o644, EXPANSION)
+            unit = EXPANSION
+            if repair:
+                unit = unit.replace(b'/flopanx-expand\nUMask', b'/flopanx-expand --repair-backup-gpt\nUMask')
+            add(str(expand.UNIT)[1:], 0o644, unit)
             add(str(expand.HELPER)[1:], 0o700, Path(expand.__file__).read_bytes())
         if secret:
             enable(kit.LINK)
@@ -129,10 +133,12 @@ def publish(directory, body):
             path.unlink(missing_ok=True)
 
 
-def stage(secret, grow, expected):
+def stage(secret, grow, expected, repair=False):
     card = expand.inspect_card()
     require(card == expected, 'Card changed. Reopen Setup.')
     disk, size, target = card
+    require(not repair or (grow and size == expand.FACTORY and target > size and
+            gpt_candidate()), 'GPT request changed. Reopen setup.')
     if grow:
         expand.capacity_ok()
         require(size in (expand.FACTORY, target), 'Custom partition length.')
@@ -157,7 +163,7 @@ def stage(secret, grow, expected):
         for name in ('update.tar.gz', '.reinit', '.cleanup', 'modules.tar.gz'):
             require(not (path/name).exists(), 'FAT2  Pending '+name+'. Reboot first.')
         require(shutil.disk_usage(path).free >= 1048576, 'Free 1 MiB on FLOPAOS.')
-        payload = archive(secret, grow)
+        payload = archive(secret, grow, repair)
         require(expand.inspect_card() == card and volume(part) == boot, 'Card changed.')
         publish(path, payload)
     finally:
@@ -193,6 +199,13 @@ def last_report():
         return expand.read(expand.REPORT)[:80]
     except (OSError, UnicodeError):
         return ''
+
+
+def gpt_candidate():
+    # 0.18.1 did not distinguish primary and secondary signatures.
+    # This is only a UI hint. The boot job must verify the live disk again.
+    return ' '.join(last_report().split()) in (
+        'SD1 GPT signature detected.', 'SD1 GPT backup found. Reopen setup.')
 
 
 def setup_status():

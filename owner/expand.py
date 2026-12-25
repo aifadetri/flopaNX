@@ -5,6 +5,7 @@ identify the running root and validate both on-disk and kernel geometry.
 """
 import ctypes as C
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -12,6 +13,8 @@ import struct
 import subprocess
 import time
 import tempfile
+import uuid
+import zlib
 
 START = 2105344
 FACTORY = 25944064
@@ -20,6 +23,15 @@ REPORT = STATUS.with_name('flopanx-expansion.log')
 HELPER = Path('/usr/local/sbin/flopanx-expand')
 UNIT = Path('/etc/systemd/system/flopanx-expand.service')
 LINK = UNIT.parent / 'multi-user.target.wants' / UNIT.name
+GPT_BACKUP = STATUS.with_name('flopanx-gpt.before')
+GPT_MAGIC = b'EFI PART'
+GPT_SECTORS = 33  # 128 entries of 128 bytes and one backup header
+STOCK_MBR = '25c17d13fe1a10fe3db9a269f88aa586b1422a006db446bf6e0c4b4b67921cbc'
+DATA_TYPES = {uuid.UUID(g).bytes_le for g in (
+    'ebd0a0a2-b9e5-4433-87c0-68b6b72699c7',  # Microsoft basic data
+    '0fc63daf-8483-4772-8e79-3d69d8477de4',  # Linux filesystem
+)}
+MS_RESERVED = uuid.UUID('e3c9e316-0b5c-4db8-817d-f92df00215ae').bytes_le
 
 
 def require(ok, message):
@@ -65,6 +77,87 @@ def geometry(size, target, blocks):
             size in (FACTORY, target), 'Custom partition length.')
     require(FACTORY//8 <= blocks <= size//8, 'Unexpected filesystem size.')
     return size < target, blocks < target//8
+
+
+def exact_read(fd, length, offset):
+    data = os.pread(fd, length, offset)
+    require(len(data) == length, 'Short SD read. Check the card.')
+    return data
+
+
+def validate_tail(tail, last):
+    # UEFI 2.x, conventional 512-byte sectors. Never use an offset or length
+    # from untrusted metadata to issue a disk read or write.
+    require(len(tail) == GPT_SECTORS*512, 'GPT truncated. No repair.')
+    table, h = tail[:-512], tail[-512:]
+    magic, revision, length, crc, reserved, here, other, low, high, guid, entries, count, stride, table_crc = (
+        struct.unpack_from('<8sIIIIQQQQ16sQIII', h))
+    require(magic == GPT_MAGIC and revision == 0x10000 and length == 92 and
+            reserved == 0 and not any(h[92:]) and any(guid), 'Unsupported GPT header.')
+    require(zlib.crc32(h[:16]+bytes(4)+h[20:92]) == crc, 'GPT header CRC mismatch.')
+    require(here == last and other == 1 and entries == last-32 and
+            count == stride == 128 and 34 <= low < START and low <= high < entries,
+            'GPT geometry is ambiguous.')
+    require(zlib.crc32(table) == table_crc, 'GPT table CRC mismatch.')
+    # Only an empty table or a former data volume starting in the part
+    # overwritten by the stock image is eligible. Reject surviving volumes.
+    data = reserved_part = False
+    ranges = []
+    for pos in range(0, len(table), 128):
+        entry = table[pos:pos+128]
+        if not any(entry):
+            continue
+        kind, ident, start, end = struct.unpack_from('<16s16sQQ', entry)
+        require(any(ident) and low <= start <= end <= high, 'Invalid GPT entry.')
+        require(start < START+FACTORY, 'GPT partition outside image. Stop.')
+        require(all(end < a or start > b for a,b in ranges), 'Overlapping GPT entries.')
+        ranges.append((start,end))
+        if kind == MS_RESERVED and not reserved_part and end < START:
+            reserved_part = True
+        elif kind in DATA_TYPES and not data and start < START:
+            data = True
+        else:
+            raise ValueError('Shared or unknown GPT layout. Stop.')
+
+
+def inspect_gpt(fd, old, size, target, consent):
+    last = START+target-1
+    require(exact_read(fd,8,512) != GPT_MAGIC, 'Primary GPT present. No repair.')
+    if exact_read(fd,8,last*512) != GPT_MAGIC:
+        require(not consent, 'GPT no longer present. Review card.')
+        return None
+    require(size == FACTORY and target-size >= GPT_SECTORS and
+            hashlib.sha256(old).hexdigest() == STOCK_MBR, 'Expected original 0.7 MBR.')
+    require(not any(exact_read(fd,33*512,512)), 'Primary GPT area in use. Stop.')
+    tail = exact_read(fd,GPT_SECTORS*512,(last-32)*512)
+    validate_tail(tail,last)
+    require(consent, 'GPT backup found. Reopen setup.')
+    return tail
+
+
+def save_metadata(path, data):
+    if not path.exists():
+        with path.open('xb') as saved:
+            os.fchmod(saved.fileno(),0o600)
+            saved.write(data)
+            saved.flush()
+            os.fsync(saved.fileno())
+        directory = os.open(path.parent,os.O_DIRECTORY | os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    require(path.read_bytes() == data, 'Backup mismatch. Stop.')
+
+
+def clear_backup_magic(fd, target, tail):
+    last = START+target-1
+    offset = (last-32)*512
+    require(exact_read(fd,len(tail),offset) == tail, 'GPT changed. Stop.')
+    require(os.pwrite(fd,bytes(8),last*512) == 8, 'Short GPT write. Stop.')
+    os.fsync(fd)
+    require(exact_read(fd,len(tail),offset) == tail[:-512]+bytes(8)+tail[-504:],
+            'GPT read-back failed. Stop.')
 
 
 def capacity_ok():
@@ -157,7 +250,7 @@ def filesystem_blocks(root):
     return int.from_bytes(sb[4:8], 'little') + (int.from_bytes(sb[336:340], 'little') << 32)
 
 
-def expand(resume=False):
+def expand(resume=False, repair=False):
     require(os.geteuid() == 0 and Path('/usr/local/share/flopanx/release.pem').is_file(),
             'Expected flopaNX.')
     disk, size, target = inspect_card()
@@ -170,27 +263,30 @@ def expand(resume=False):
             (size == target or os.access('/usr/bin/resizepart', os.X_OK)),
             'Missing storage tools.')
     capacity_ok()
-    with open(dev, 'rb', buffering=0) as f:
+    with open(dev, 'r+b' if repair and not resume else 'rb', buffering=0) as f:
         fd = f.fileno()
         lock_card(fd)
-        old = os.pread(fd, 512, 0)
+        require(os.fstat(fd).st_rdev == os.makedev(*map(int,read(disk/'dev').split(':'))),
+                'Unexpected SD device.')
+        old = exact_read(fd,512,0)
         check_mbr(old, size)
-        require(not any(os.pread(fd, 8, sector*512) == b'EFI PART'
-                        for sector in (1, START+target-1)), 'GPT signature detected.')
         require(os.pread(fd, 11, 8192*512+71) == b'FLOPAOS    ', 'Unexpected boot volume.')
         label, fs = geometry(size, target, filesystem_blocks(root))
+        tail = inspect_gpt(fd, old, size, target, repair and not resume)
         if label:
             report('SD2  Backing up MBR')
             backup = STATUS.with_name('flopanx-mbr.before')
-            if not backup.exists():
-                with backup.open('xb') as saved:
-                    saved.write(old)
-                    saved.flush()
-                    os.fsync(saved.fileno())
-            require(backup.read_bytes() == old, 'Backup mismatch.')
+            save_metadata(backup,old)
+            if tail is not None:
+                save_metadata(GPT_BACKUP,tail)
             os.sync()
-            require(inspect_card() == (disk, size, target) and os.pread(fd, 512, 0) == old,
+            capacity_ok()
+            require(inspect_card() == (disk, size, target) and exact_read(fd,512,0) == old and
+                    inspect_gpt(fd,old,size,target,repair) == tail,
                     'Card changed.')
+            if tail is not None:
+                report('SD2  Clearing old backup GPT signature')
+                clear_backup_magic(fd,target,tail)
             report('SD3  Growing Linux partition')
             resize_label(dev, size, target)
             new = os.pread(fd, 512, 0)
@@ -207,13 +303,16 @@ def expand(resume=False):
         require(filesystem_blocks(root) == target//8, 'Filesystem expansion incomplete.')
 
 
-def run_once():
+def run_once(repair=False):
     keep = False
     try:
         resume = STATUS.exists() and read(STATUS) == 'resume'
         STATUS.write_text('pending')
         report('SD1  Checking microSD')
-        expand(resume)
+        if repair and not resume:
+            expand(repair=True)
+        else:
+            expand(resume)
         STATUS.unlink(missing_ok=True)
         report('SD6  Partition and ext4 verified')
         print('flopaNX storage verified')
@@ -240,5 +339,6 @@ def run_once():
 
 
 if __name__ == '__main__':
+    import sys
     os.umask(0o077)
-    run_once()
+    run_once(repair=sys.argv[1:] == ['--repair-backup-gpt'])
