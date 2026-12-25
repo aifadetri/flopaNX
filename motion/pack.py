@@ -42,7 +42,7 @@ def sources(resources):
     bundle['usbview.py']=base64.b64encode((here/'usbview.py').read_bytes()).decode()
     # Reuse the MIT QR encoder from the digest-checked flopaDrop runtime.
     bundle['display_qr.py']=base64.b64encode(drop.split(b'"""Transfers scoped to three destinations')[0]).decode()
-    for name in ('display.py','external.py','display.html'):
+    for name in ('display.py','external.py','display.html','radios.py'):
         bundle[name]=base64.b64encode((assets/name).read_bytes()).decode()
     import lzma
     ssh=(resources/'sshd.xz').read_bytes()

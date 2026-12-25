@@ -139,23 +139,6 @@ def volume(value=None):
         cmd=['amixer','sset','Master',str(value)+'%'] if value is not None else ['amixer','sget','Master']
         return int(re.search(r'(\d+)%',run(*cmd))[1])
 
-def bluetooth(value=None):
-    bus=dbus.SystemBus(private=True)
-    try:
-        name='org.bluez'
-        obj=bus.get_object(name,'/',introspect=False)
-        items=dbus.Interface(obj,'org.freedesktop.DBus.ObjectManager').GetManagedObjects(timeout=2)
-        for path,fields in items.items():
-            if 'org.bluez.Adapter1' not in fields:continue
-            props=dbus.Interface(bus.get_object(name,path,introspect=False),dbus.PROPERTIES_IFACE)
-            if value is not None:props.Set('org.bluez.Adapter1','Powered',dbus.Boolean(value),timeout=2)
-            return bool(props.Get('org.bluez.Adapter1','Powered',timeout=2))
-    finally:bus.close()
-
-def wifi_radio(value=None):
-    if value is not None:run('nmcli','radio','wifi','on' if value else 'off')
-    return run('nmcli','radio','wifi')=='enabled'
-
 def inactive_packages():
     names={read(CACHE/k) for k in ('active','pending')}
     names.add(os.environ.get('NX_VERSION'))

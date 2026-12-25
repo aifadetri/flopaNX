@@ -10,10 +10,13 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import time
+import tempfile
 
 START = 2105344
 FACTORY = 25944064
 STATUS = Path('/var/lib/flopanx-expansion')
+REPORT = STATUS.with_name('flopanx-expansion.log')
 HELPER = Path('/usr/local/sbin/flopanx-expand')
 UNIT = Path('/etc/systemd/system/flopanx-expand.service')
 LINK = UNIT.parent / 'multi-user.target.wants' / UNIT.name
@@ -66,9 +69,50 @@ def geometry(size, target, blocks):
 
 def capacity_ok():
     for path in Path('/sys/class/power_supply').glob('*'):
-        if 'joy' not in path.name.lower() and (path/'type').exists() and read(path/'type') == 'Battery':
-            if (path/'capacity').exists():
-                require(int(read(path/'capacity')) >= 40, 'Charge to 40% before expanding.')
+        if ('joy' in path.name.lower() or path.name.startswith('hid-') or
+                ((path/'scope').exists() and read(path/'scope') == 'Device')):
+            continue
+        if (path/'type').exists() and read(path/'type') == 'Battery' and (path/'capacity').exists():
+            require(int(read(path/'capacity')) >= 40, 'Charge to 40% before expanding.')
+
+
+def report(message):
+    # Only controlled stage names and numeric codes, never subprocess output.
+    with tempfile.NamedTemporaryFile(dir=REPORT.parent, delete=False) as tmp:
+        tmp.write(message.encode('ascii'))
+        tmp.flush()
+        os.fchmod(tmp.fileno(), 0o644)
+        os.fsync(tmp.fileno())
+    os.replace(tmp.name, REPORT)
+
+
+def lock_card(fd):
+    for attempt in range(41):
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if attempt == 40:
+                raise ValueError('SD busy for 10s. Retry setup.')
+            time.sleep(.25)
+
+
+class NeedBoot(Exception):
+    """Partition verified on disk, kernel still exposes the old size."""
+
+
+def refresh_partition(dev, disk, size, target):
+    if inspect_card() == (disk, target, target):
+        return
+    require(inspect_card() == (disk, size, target), 'SD geometry changed.')
+    subprocess.run(['/usr/bin/resizepart', dev, '2', str(target)], check=False)
+    for _ in range(12):
+        current = inspect_card()
+        if current == (disk, target, target):
+            return
+        require(current == (disk, size, target), 'SD geometry changed.')
+        time.sleep(.25)
+    raise NeedBoot
 
 
 def resize_label(device, size, target):
@@ -113,19 +157,22 @@ def filesystem_blocks(root):
     return int.from_bytes(sb[4:8], 'little') + (int.from_bytes(sb[336:340], 'little') << 32)
 
 
-def expand():
+def expand(resume=False):
     require(os.geteuid() == 0 and Path('/usr/local/share/flopanx/release.pem').is_file(),
             'Expected flopaNX.')
     disk, size, target = inspect_card()
+    if resume:
+        require(size == target, 'Kernel still reports old SD size.')
     dev = '/dev/'+disk.name
     root = dev+'p2'
     require(os.stat(root).st_rdev == os.stat('/').st_dev, 'Root device changed.')
-    require(os.access('/usr/sbin/resize2fs', os.X_OK) and os.access('/usr/bin/resizepart', os.X_OK),
+    require(os.access('/usr/sbin/resize2fs', os.X_OK) and
+            (size == target or os.access('/usr/bin/resizepart', os.X_OK)),
             'Missing storage tools.')
     capacity_ok()
     with open(dev, 'rb', buffering=0) as f:
         fd = f.fileno()
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_card(fd)
         old = os.pread(fd, 512, 0)
         check_mbr(old, size)
         require(not any(os.pread(fd, 8, sector*512) == b'EFI PART'
@@ -133,6 +180,7 @@ def expand():
         require(os.pread(fd, 11, 8192*512+71) == b'FLOPAOS    ', 'Unexpected boot volume.')
         label, fs = geometry(size, target, filesystem_blocks(root))
         if label:
+            report('SD2  Backing up MBR')
             backup = STATUS.with_name('flopanx-mbr.before')
             if not backup.exists():
                 with backup.open('xb') as saved:
@@ -143,27 +191,54 @@ def expand():
             os.sync()
             require(inspect_card() == (disk, size, target) and os.pread(fd, 512, 0) == old,
                     'Card changed.')
+            report('SD3  Growing Linux partition')
             resize_label(dev, size, target)
             new = os.pread(fd, 512, 0)
             check_mbr(new, target)
             require(old[:462] == new[:462], 'Boot partition changed.')
             os.sync()
-            if inspect_card()[1] != target:
-                subprocess.run(['/usr/bin/resizepart', dev, '2', str(target)], check=True)
+            report('SD4  Refreshing kernel partition size')
+            refresh_partition(dev, disk, size, target)
         require(inspect_card() == (disk, target, target), 'Restart and retry expansion.')
         if fs:
+            report('SD5  Growing ext4')
             subprocess.run(['/usr/sbin/resize2fs', root], check=True)
             os.sync()
         require(filesystem_blocks(root) == target//8, 'Filesystem expansion incomplete.')
 
 
+def run_once():
+    keep = False
+    try:
+        resume = STATUS.exists() and read(STATUS) == 'resume'
+        STATUS.write_text('pending')
+        report('SD1  Checking microSD')
+        expand(resume)
+        STATUS.unlink(missing_ok=True)
+        report('SD6  Partition and ext4 verified')
+        print('flopaNX storage verified')
+    except NeedBoot:
+        # Keep the unit for exactly one filesystem-only boot. No second MBR write.
+        STATUS.write_text('resume')
+        report('SD4  Restart once more to finish ext4')
+        os.sync()
+        keep = True
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        if isinstance(exc, ValueError):
+            reason = str(exc)
+        elif isinstance(exc, subprocess.CalledProcessError):
+            reason = Path(exc.cmd[0]).name+' exit '+str(exc.returncode)
+        else:
+            reason = 'I/O error '+str(getattr(exc,'errno',None))
+        stage = read(REPORT).split()[0] if REPORT.exists() else 'SD1'
+        report(stage+'  '+reason)
+        raise
+    finally:
+        if not keep:
+            for path in (LINK, UNIT, HELPER):
+                path.unlink(missing_ok=True)
+
+
 if __name__ == '__main__':
     os.umask(0o077)
-    try:
-        STATUS.write_text('pending')
-        expand()
-        STATUS.unlink(missing_ok=True)
-        print('flopaNX storage verified')
-    finally:
-        for path in (LINK, UNIT, HELPER):
-            path.unlink(missing_ok=True)
+    run_once()

@@ -1,5 +1,6 @@
 """Local console setup. The only write to the boot volume is a one-shot Switchroot update."""
 import ctypes
+import errno
 import grp
 import hashlib
 import io
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import time
 
 if __package__:
     from . import expand, setup as kit
@@ -92,8 +94,19 @@ def volume(part):
 
 
 def udisks(action, part):
-    return subprocess.run(['/usr/bin/udisksctl', action, '--no-user-interaction',
-                           '-b', '/dev/'+part.name], timeout=30, capture_output=True).returncode == 0
+    result = subprocess.run(['/usr/bin/udisksctl', action, '--no-user-interaction',
+                             '-b', '/dev/'+part.name], timeout=30, capture_output=True,
+                            env=dict(os.environ, LC_ALL='C'))
+    if action == 'mount' and result.returncode:
+        if volume(part) is not None:
+            return False  # mounted concurrently by the desktop
+        err = result.stderr.lower()
+        if b'notauthorized' in err or b'not authorized' in err:
+            raise ValueError('FAT1  UDisks denied mount. Use local login.')
+        if b'busy' in err:
+            raise ValueError('FAT1  FLOPAOS is busy. Retry setup.')
+        raise ValueError('FAT1  FLOPAOS mount failed (%d).' % result.returncode)
+    return result.returncode == 0
 
 
 def publish(directory, body):
@@ -107,9 +120,11 @@ def publish(directory, body):
             os.fsync(out.fileno())
             require(path.read_bytes() == body, 'Card verification failed.')
             libc = ctypes.CDLL(None, use_errno=True)
-            require(libc.renameat2(-100, bytes(path), -100, bytes(dest), 1) == 0,
-                    'Cannot stage safely. Check pending updates.')
+            if libc.renameat2(-100, bytes(path), -100, bytes(dest), 1):
+                code = ctypes.get_errno()
+                raise ValueError('FAT3  Cannot queue update: '+errno.errorcode.get(code,str(code)))
             os.sync()
+            require(dest.read_bytes() == body, 'FAT4  Update read-back failed.')
         finally:
             path.unlink(missing_ok=True)
 
@@ -123,21 +138,24 @@ def stage(secret, grow, expected):
         require(size in (expand.FACTORY, target), 'Custom partition length.')
     require(not secret or not enrolled(), 'Already enrolled. Use Terminal > Admin.')
     part = disk/(disk.name+'p1')
-    mounted = volume(part) is None
-    if mounted:
-        require(udisks('mount', part), 'Cannot mount FLOPAOS. Use a local session.')
+    mounted = volume(part) is None and udisks('mount', part)
     try:
         boot = volume(part)
-        require(boot is not None, 'FLOPAOS is unavailable.')
+        for _ in range(20):
+            if boot is not None:
+                break
+            time.sleep(.1)
+            boot = volume(part)
+        require(boot is not None, 'FAT1  FLOPAOS is unavailable.')
         require(not (boot/'emuMMC').exists(), 'Shared emuMMC cards are unsupported.')
         path = boot/'switchroot/ubuntu-noble'
-        require(path.resolve() == path and os.access(path, os.W_OK) and
-                path.stat().st_dev == boot.stat().st_dev, 'Check the FLOPAOS boot folder.')
+        require(path.is_dir() and path.resolve() == path and
+                path.stat().st_dev == boot.stat().st_dev, 'FAT2  Check the FLOPAOS boot folder.')
+        require(os.access(path, os.W_OK), 'FAT2  Boot folder is not writable.')
         require(hashlib.sha256((path/'initramfs').read_bytes()).hexdigest() == kit.INIT,
                 'Expected the original 0.7 boot files.')
-        require(not any((path/name).exists() for name in
-                        ('update.tar.gz', '.reinit', '.cleanup', 'modules.tar.gz')),
-                'Another update is pending. Reboot first.')
+        for name in ('update.tar.gz', '.reinit', '.cleanup', 'modules.tar.gz'):
+            require(not (path/name).exists(), 'FAT2  Pending '+name+'. Reboot first.')
         require(shutil.disk_usage(path).free >= 1048576, 'Free 1 MiB on FLOPAOS.')
         payload = archive(secret, grow)
         require(expand.inspect_card() == card and volume(part) == boot, 'Card changed.')
@@ -168,3 +186,23 @@ def previous():
 
 def boot_id():
     return expand.read(Path('/proc/sys/kernel/random/boot_id'))
+
+
+def last_report():
+    try:
+        return expand.read(expand.REPORT)[:80]
+    except (OSError, UnicodeError):
+        return ''
+
+
+def setup_status():
+    prev = previous()
+    if len(prev) == 4 and prev[0] == 'pending':
+        if prev[1] == boot_id():
+            return 'Queued. Restart into flopaNX.'
+        if prev[3] == '1':
+            return last_report() or 'No boot report. Check Switchroot update.'
+        return 'Password setup requested'
+    if prev[:1] == ['error']:
+        return ' '.join(prev[1:])[:80]
+    return last_report() or 'No pending request'

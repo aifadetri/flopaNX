@@ -10,7 +10,7 @@ from gi.repository import Gtk,Gdk,GdkX11,GdkPixbuf,GLib,Wnck
 import psutil
 from controls import PanelControls
 import systeminfo as hw
-import feed,nx
+import feed,nx,radios
 from homeview import View,percent,temperature,power,switch
 now=time.monotonic
 KEYS={316:'home',102:'home',172:'home',125:'home',315:'plus',307:'x',308:'y',
@@ -18,7 +18,7 @@ KEYS={316:'home',102:'home',172:'home',125:'home',315:'plus',307:'x',308:'y',
 CHOICES={'guard':['Adaptive','Strict'],'profile':['Eco','Balanced','Fast'],'timeout':['Off','1 min','3 min','5 min','10 min'],
          'theme':['Amber','Mint','Honey'],'stick':['Slow','Normal','Fast'],'idle':['30 sec','1 min','3 min'],
          'tone':['Orange','Mono','Mint'],'ab_layout':['Switch','Alternate'],'xy':['Standard','Swapped']}
-MODES={'level':hw.light,'volume':hw.volume,'wifi':hw.wifi_radio,'bt':hw.bluetooth}
+MODES={'level':hw.light,'volume':hw.volume,'wifi':lambda:radios.state('wifi'),'bt':lambda:radios.state('bt')}
 x=C.CDLL('libX11.so.6')
 x.XOpenDisplay.argtypes=[C.c_char_p]
 x.XOpenDisplay.restype=C.c_void_p
@@ -58,6 +58,8 @@ class Home:
         self.until=self.opened=self.draw_at=self.scan_at=self.sample_at=self.radio_at=0
         self.confirm=None
         self.hardware={}
+        self.changes={}
+        self.report=[]
         self.metrics={}
         self.last=None
         self.busy=set()
@@ -119,7 +121,34 @@ class Home:
     def read_hw(self):
         for key,fn in MODES.items():
             if key=='level' and self.dim:fn=hw.gamma
-            self.async_job(key,fn,lambda v,k=key:self.hardware.update({k:v}))
+            self.async_job(key,fn,lambda v,k=key:self.hardware.update({k:v}),
+                           lambda k=key:self.hardware.pop(k,None))
+
+    def diagnose(self):
+        if 'diagnostics' in self.busy:return
+        self.report=[]
+        results=self.changes.copy()
+        self.async_job('diagnostics',lambda:radios.diagnostics(results),
+                       lambda rows:setattr(self,'report',rows),
+                       lambda:setattr(self,'report',[('Check failed','A to retry')]))
+
+    def change_radio(self,key,value):
+        label=radios.LABEL[key]
+        self.changes[key]='Switching '+('on' if value else 'off')
+        self.notify(label+'   /   '+self.changes[key])
+        def job():
+            try:return radios.change(key,value)
+            except Exception as exc:
+                try:actual=radios.state(key)
+                except Exception:actual=None
+                return actual,radios.reason(exc)
+        def done(pair):
+            actual,detail=pair
+            self.hardware[key]=actual
+            self.changes[key]=('On' if value else 'Off')+(' / ' if actual==value else ' failed / ')+detail
+            self.notify(label+'   /   '+(switch(actual) if actual==value else detail))
+            if self.page=='diagnostics':self.diagnose()
+        self.async_job(key,job,done)
 
     def apply_timer(self):
         v=(0,1,3,5,10)[self.prefs['timeout']]
@@ -145,6 +174,8 @@ class Home:
         else:self.write_hw(k,value)
 
     def write_hw(self,k,value):
+        if k in radios.LABEL:
+            return self.change_radio(k,value)
         def job():
             if k!='level':return MODES[k](value),False
             if not self.dim:
@@ -201,7 +232,7 @@ class Home:
             [('theme','HOME palette',self.value('theme')),('tone','LCD tone',self.value('tone')),('animations','Animations',self.value('animations')),
              ('aquarium','Aquarium screensaver',switch(self.status[6])),('idle','Start aquarium after',self.value('idle'))],
             [('updates','Software updates',('New  '+self.update_version if self.update_version else 'v'+self.version)+' >'),('storage','Storage & cache',m.get('free','--')+' free'),
-             ('monitor','Diagnostics','Open >'),('logs','Panel log','Open >'),('restart','Restart FlipCTL','Restart >'),('reset','Restart session','Recovery >')],
+             ('diagnostics','Device diagnostics','Open >'),('logs','Panel log','Open >'),('restart','Restart FlipCTL','Restart >'),('reset','Restart session','Recovery >')],
             [('', 'Storage free',m.get('free')),('','Total space',m.get('total')),('clean','Delete old OTA packages',hw.size(getattr(self,'cache',0)))]
         ][self.category]
 
@@ -293,7 +324,9 @@ class Home:
         if not k:return
         if k in MODES:
             n=self.hardware.get(k)
-            if k in ('wifi','bt'):return self.update_hw(k,not n)
+            if k in radios.LABEL:
+                if n is None:return self.goto('diagnostics')
+                return self.update_hw(k,not n)
             self.update_hw(k,max(10 if k=='level' else 0,min(100,(n if n is not None else 50)+5*d)))
         elif k in self.prefs:
             self.prefs[k]=(self.prefs[k]+d)%hw.LIMITS.get(k,2)
@@ -323,7 +356,7 @@ class Home:
         elif k=='logs':
             self.logs=hw.log_lines() or ['No log entries yet.']
             self.goto('logs')
-        elif k in ('center','tasks','monitor'):self.goto(k)
+        elif k in ('center','tasks','monitor','diagnostics'):self.goto(k)
 
     def reset(self):
         if os.getppid()==self.parent and self.parent>1 and not self.status[4]:
@@ -343,6 +376,7 @@ class Home:
         self.opened=now()
         self.paused=False
         if page=='tasks':self.refresh_cards()
+        if page=='diagnostics':self.diagnose()
         self.draw_at=0
 
     def press(self,k):
@@ -393,6 +427,8 @@ class Home:
             elif k=='x':self.end_task()
             elif k=='y':self.task('apps')
             elif k in ('left','right','up','down'):self.pos=max(0,min(len(self.cards)-1,self.pos+direction))
+        elif self.page=='diagnostics':
+            if k=='ok':self.diagnose()
         elif self.page=='logs':
             if k in ('left','right','up','down'):self.pos=min(max(0,len(self.logs)-13),max(0,self.pos-direction*10))
         elif self.page=='monitor':

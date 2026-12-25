@@ -171,3 +171,99 @@ class Provision(unittest.TestCase):
             with patch.object(Path,'glob',return_value=[supply]):
                 with self.assertRaisesRegex(ValueError, '40%'):
                     expand.capacity_ok()
+
+
+class Recovery(unittest.TestCase):
+    def test_wait_for_lock_only_when_busy(self):
+        with patch.object(expand.fcntl,'flock',side_effect=[BlockingIOError(),None]) as lock, \
+                patch.object(expand.time,'sleep') as sleep:
+            expand.lock_card(8)
+            self.assertEqual(lock.call_count,2)
+            sleep.assert_called_once_with(.25)
+        with patch.object(expand.fcntl,'flock',side_effect=PermissionError()):
+            with self.assertRaises(PermissionError):
+                expand.lock_card(8)
+
+    def test_kernel_geometry_decides_whether_to_continue(self):
+        disk = Path('mmcblk1')
+        old, new = (disk,100,200), (disk,200,200)
+        with patch.object(expand,'inspect_card',side_effect=[old,old,old,new]), \
+                patch.object(expand.time,'sleep'), patch.object(expand.subprocess,'run') as command:
+            expand.refresh_partition('/dev/mmcblk1',*old)
+            command.assert_called_once()
+        with patch.object(expand,'inspect_card',return_value=old), patch.object(expand.time,'sleep'), \
+                patch.object(expand.subprocess,'run'):
+            with self.assertRaises(expand.NeedBoot):
+                expand.refresh_partition('/dev/mmcblk1',*old)
+
+    def test_second_boot_is_filesystem_only_and_not_a_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {k:Path(folder)/k for k in ('STATUS','HELPER','REPORT','LINK','UNIT')}
+            with patch.multiple(expand,**paths), patch.object(expand.os,'sync'), \
+                    patch.object(expand,'expand',side_effect=[expand.NeedBoot,ValueError('bad partition')]) as run:
+                for p in (expand.LINK,expand.HELPER,expand.UNIT):
+                    p.touch()
+                expand.run_once()
+                self.assertTrue(expand.LINK.exists())
+                self.assertEqual(device.last_report(),'SD4  Restart once more to finish ext4')
+                self.assertEqual(expand.REPORT.stat().st_mode & 0o777,0o644)
+                with self.assertRaisesRegex(ValueError,'bad partition'):
+                    expand.run_once()
+                self.assertEqual([x.args for x in run.call_args_list],[(False,),(True,)])
+                self.assertFalse(any(p.exists() for p in (expand.LINK,expand.HELPER,expand.UNIT)))
+                self.assertEqual(device.last_report(),'SD1  bad partition')
+
+    def test_refuse_second_partition_write(self):
+        with patch.object(expand.os,'geteuid',return_value=0), patch.object(Path,'is_file',return_value=True), \
+                patch.object(expand,'inspect_card',return_value=(Path('disk'),100,200)), \
+                patch.object(expand,'resize_label') as resize:
+            with self.assertRaisesRegex(ValueError,'Kernel still'):
+                expand.expand(resume=True)
+            resize.assert_not_called()
+
+    def test_peripheral_battery_does_not_veto_console(self):
+        with tempfile.TemporaryDirectory() as folder:
+            console = Path(folder)/'battery'
+            accessory = Path(folder)/'gamepad'
+            for path,scope,charge in [(console,'System',81),(accessory,'Device',2)]:
+                path.mkdir()
+                for key,value in [('scope',scope),('type','Battery'),('capacity',charge)]:
+                    (path/key).write_text(str(value))
+            with patch.object(Path,'glob',return_value=[accessory,console]):
+                expand.capacity_ok()
+                (console/'capacity').write_text('12')
+                with self.assertRaisesRegex(ValueError,'40%'):
+                    expand.capacity_ok()
+
+    def test_setup_status_separates_queue_and_boot_result(self):
+        with patch.object(device,'previous',return_value=['pending','boot1','0','1']), \
+                patch.object(device,'last_report',return_value='SD6  Partition and ext4 verified'):
+            with patch.object(device,'boot_id',return_value='boot1'):
+                self.assertIn('Queued',device.setup_status())
+            with patch.object(device,'boot_id',return_value='boot2'):
+                self.assertIn('SD6',device.setup_status())
+                with patch.object(device,'last_report',return_value=''):
+                    self.assertIn('No boot report',device.setup_status())
+
+    def test_retry_screen_after_interrupted_018(self):
+        with patch.object(device,'previous',return_value=['pending','boot1','0','1']), \
+                patch.object(device,'boot_id',return_value='boot2'), \
+                patch.object(device,'enrolled',return_value=True), \
+                patch.object(expand,'inspect_card',return_value=(Path('card'),expand.FACTORY,32000000)), \
+                patch.object(device,'last_report',return_value=''), patch.object(device,'mark') as mark:
+            ui = wizard()
+            self.assertTrue(ui.open(True))
+            self.assertEqual(ui.screen,'error')
+            self.assertEqual(ui.action('back'),'exit')
+            self.assertTrue(mark.call_args.args[0].startswith('error '))
+            with patch.object(device,'previous',return_value=mark.call_args.args[0].split()):
+                self.assertTrue(ui.open())
+                self.assertEqual(ui.screen,'choose')
+                self.assertEqual(ui.options,[False,True])
+
+    def test_udisks_permission_report(self):
+        with patch.object(device,'volume',return_value=None), patch.object(device.subprocess,'run') as command:
+            command.return_value.returncode = 1
+            command.return_value.stderr = b'org.freedesktop.UDisks2.Error.NotAuthorized'
+            with self.assertRaisesRegex(ValueError,'FAT1  UDisks denied'):
+                device.udisks('mount',Path('mmcblk1p1'))

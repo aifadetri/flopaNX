@@ -23,8 +23,7 @@ def rows(text):
 def networks(refresh=True):
     if refresh:
         if nm('radio','wifi').strip()!='enabled':
-            nm('radio','wifi','on')
-            time.sleep(2)
+            raise Problem('Wi-Fi is off. Turn it on in HOME, then rescan.')
     for retry in range(5 if refresh else 1):
         choices=[f[0] for f in rows(nm('-t','-f','DEVICE,TYPE,STATE','device')) if len(f)==3 and f[1]=='wifi' and f[2] not in ('unavailable','unmanaged')]
         if choices:break

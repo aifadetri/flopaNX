@@ -6,6 +6,7 @@ These are versions of the handheld interface. The [microSD builder](image/) star
 
 | Version | Interface |
 |---|---|
+| 0.18.1 | [Device diagnostics](GUIDE.md#device-diagnostics-from-0181), microSD expansion recovery and Wi-Fi and Bluetooth controls |
 | 0.18 | [Device setup](GUIDE.md#device-setup) for a local sudo password and microSD expansion |
 | 0.17 | Wi-Fi Monitor, live receive graph and optional owner controls |
 | 0.16 | SSH and SFTP on trusted Wi-Fi with local approval, FlopaStore 0.3.0 |
@@ -38,6 +39,8 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 | ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
 
 ## Test notes
+
+**0.18.1** · Tested the signed panel on 16 GiB and 128 GiB ARM64 virtual cards. A forced partition refresh failure exercised the extra boot for ext4. Both cards passed filesystem checks. NetworkManager controlled simulated Wi-Fi devices and a delayed D-Bus service simulated BlueZ. Physical Switch testing is pending.
 
 **0.18** · Tested on disposable ARM64 snapshots of 0.7 with an emulated SD controller, a test kernel and a virtual display. The installed launcher accepted 0.18 with 0.17 selected as the previous version. The wizard staged a local update. A test initramfs reproduced the Switchroot extraction step, then systemd applied both jobs. The 128 GiB card retained the boot partition and a sample file. The new sudo password worked. A separate 16 GiB test retained a previously configured sudo password after growing Linux. The real Hekate boot path and a physical Switch still need testing.
 

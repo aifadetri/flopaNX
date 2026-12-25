@@ -34,6 +34,9 @@ class Setup:
                      used.f_blocks * used.f_frsize < total*512*.93))
             self.available = [not self.admin, (size == storage.FACTORY and size < total) or retry]
             self.options = self.available[:]
+            if storage.LINK.is_symlink() and device.last_report().startswith('SD4  Restart'):
+                self.screen = 'resume'
+                return True
             if len(previous) == 4 and previous[0] == 'pending':
                 if previous[1] == device.boot_id():
                     self.screen = 'staged'
@@ -45,7 +48,8 @@ class Setup:
                         failed.append('storage')
                     if failed:
                         self.screen = 'error'
-                        self.message = 'Check '+ ' and '.join(failed) +'. Reopen Setup to retry.'
+                        self.message = (device.setup_status() if 'storage' in failed else
+                                        'Check sudo. Reopen Setup to retry.')
                     else:
                         self.screen = 'done'
             elif not any(self.available):
@@ -71,6 +75,11 @@ class Setup:
             self.result = ('error', str(exc))
         except (OSError, subprocess.SubprocessError) as exc:
             self.result = ('error', 'Check FLOPAOS and reboot. Code '+str(getattr(exc,'errno',None) or 'IO'))
+        if self.result[0] == 'error':
+            try:
+                device.mark('error '+self.result[1])
+            except OSError:
+                pass
 
     def poll(self):
         if self.screen != 'saving' or time.monotonic() < self.next:
@@ -84,14 +93,14 @@ class Setup:
         if self.screen == 'saving':
             return
         back = key in ('close','back','menu','esc','cancel')
-        if self.screen in ('staged','error','done'):
-            if self.screen == 'staged' and key in ('reboot','ok'):
+        if self.screen in ('staged','resume','error','done'):
+            if self.screen in ('staged','resume') and key in ('reboot','ok'):
                 subprocess.Popen(['/usr/bin/systemctl','reboot'])
                 return
             if back or key == 'ok':
-                if self.screen != 'staged':
+                if self.screen in ('done','error'):
                     try:
-                        device.mark('done')
+                        device.mark('done' if self.screen == 'done' else 'error '+self.message)
                     except OSError:
                         pass
                 return 'exit'
@@ -167,11 +176,12 @@ class Setup:
         skin = g['skin']
         block(0,0,1280,82,amber)
         px(38,40,'flopaNX    /    DEVICE SETUP',49,ink)
-        px(986,40,'0.18',39,ink,96,True)
+        px(965,40,g.get('version_label','0.18.1'),36,ink,140,True)
         skin.battery(g['ctx'],g['battery'](),fg=ink)
         if self.screen == 'choose':
             px(46,145,'Make this Switch yours',61,paper)
-            px(46,201,'Tap a row to change it. You can return with + then R.',36,muted)
+            px(46,201,'A  Continue    /    X  Apply on next screen',32,muted)
+            btn('view','Y   Diagnostics',862,127,374,83,False,24)
             for i,(name,detail) in enumerate((
                     ('Sudo password', 'Keep current password' if self.admin else 'Create a password for flopa'),
                     ('Expand Linux storage', self.size+'  >  '+self.target if self.available[1] else self.size+'  /  No expansion'))):
@@ -187,7 +197,9 @@ class Setup:
                 hit(('owner','grow')[i],44,y,1192,100)
             block(48,495,1184,15,skin.brown)
             block(48,495,max(8,1184*self.card[1]/self.card[2]),15,amber)
-            px(48,552,self.message or 'Automatic login stays on. Your password is for sudo only.',35,muted)
+            hint = ('Continue and apply before restarting to grow storage.' if self.admin
+                    else 'Automatic login stays on. Your password is for sudo only.')
+            px(48,552,self.message or hint,35,muted)
             btn('back','B   LATER',44,607,363,84,False,28)
             btn('next','A   CONTINUE' if self.cursor==2 else 'CONTINUE',435,607,799,84,self.cursor==2,30)
             return
@@ -200,20 +212,24 @@ class Setup:
                 'Save open work. Setup runs once at the next boot.')),
             'saving':('Preparing setup',('Checking FLOPAOS and staging the boot update.','Keep the console powered on.')),
             'staged':('Restart required',('Setup is queued on this microSD.','Restart into flopaNX to apply your choices.','Keep power connected until the menu appears.')),
+            'resume':('One more restart',('The partition grew. Linux needs to reload its size.',
+                      'Restart into flopaNX to finish growing ext4.', 'Keep the charger connected.')),
             'done':('Setup complete',('Sudo access enabled' if getattr(self,'admin',False) else 'Sudo setup skipped',
                     'Linux partition   /   '+getattr(self,'size',''), 'Check sudo in Terminal > Admin.')),
-            'error':('Setup needs attention',(self.message,'Open + then R to try again.','Keep the card intact. Do not format it.'))
+            'error':('Setup needs attention',(self.message,'Close, then press + and R to retry.','Keep the card intact. Do not format it.'))
         }[self.screen]
         px(55,178,title,69,amber,1175)
         for i,line in enumerate(lines):
             px(58,282+i*75,line,42 if i==0 else 37,paper if i==0 else muted,1170)
+        if self.screen in ('error','done','staged','resume'):
+            btn('view','Y   Diagnostics',46,490,380,78,False,23)
         if self.screen == 'saving':
             block(56,590,1160,16,skin.brown)
             block(56+int(time.monotonic()*380)%948,590,210,16,amber)
         elif self.screen == 'confirm':
             btn('back','B   BACK',46,605,371,86)
             btn('apply','X   APPLY ON NEXT BOOT',449,605,783,86,True,28)
-        elif self.screen == 'staged':
+        elif self.screen in ('staged','resume'):
             btn('back','B   LATER',46,605,371,86)
             btn('reboot','A   RESTART NOW',449,605,783,86,True,28)
         else:

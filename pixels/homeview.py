@@ -247,6 +247,15 @@ class View:
         self.hit('left',28,530,94,97);self.hit('right',123,530,94,97)
         self.text(263,578,'CPU  '+percent(h.average())+'     RAM  '+str(self.m.get('mem','--')),34,PAPER,930)
         self.foot([('A','Switch','ok'),('X','End task','x'),('Y','FlipCTL apps','y'),('B','Back','back')])
+    def diagnostics(self):
+        self.head('Device diagnostics')
+        for i,(name,detail) in enumerate(self.h.report or [('Checking','Reading system status...')]):
+            y=107+86*i
+            self.box(32,y,1216,76,TILE,12)
+            self.box(32,y+12,6,52,self.a if i%2==0 else EDGE,3)
+            self.text(58,y+37,name,33,self.a if i%2==0 else MUTE,300)
+            self.text(376,y+37,detail,31,PAPER,848)
+        self.foot([('A','Refresh','ok'),('B','Back','back')])
     def logs(self):
         h=self.h
         self.head('Panel log')

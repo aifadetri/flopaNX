@@ -144,7 +144,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.18')
+version_label=os.environ.get('NX_VERSION','0.18.1')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -796,6 +796,9 @@ def event(k,d):
     global term_monitor, term_authorize,home_locked
     if page=='setup':
         if d:
+            if k=='view' and wizard.screen in ('choose','error','done','staged','resume'):
+                home_send(open='diagnostics')
+                return
             if wizard.action(k)=='exit':
                 page='menu'
                 home_locked=False
@@ -1231,11 +1234,15 @@ while True:
             if pointer=='run' and page=='live' and not term_visible and desktop_target('run'):
                 pointer='desktop'
             # Consume touch-up before another X11 window takes the focus.
-            if page=='monitor' and pointer in ('ok','terminal'):
+            if page=='setup' and pointer=='view':
+                pointer='diagnostics-release'
+            elif page=='monitor' and pointer in ('ok','terminal'):
                 pointer='radio-'+pointer
             elif pointer not in ('desktop','shell'):event(pointer,True)
         if typ==0x402:
-            if pointer in ('radio-ok','radio-terminal'):
+            if pointer=='diagnostics-release':
+                if page=='setup':event('view',True)
+            elif pointer in ('radio-ok','radio-terminal'):
                 if page=='monitor' and not term_visible:event(pointer[6:],True)
             elif pointer=='desktop':event('desktop',True)
             elif pointer=='shell':
