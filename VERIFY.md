@@ -44,6 +44,16 @@ Verify the [0.13 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.13
 
 Release descriptions are untrusted plain text obtained independently of the signed catalog. Only a matching version tag is shown. Images and embedded links are skipped. The cache file is ~/.local/share/flopanx-updates/release-notes.json. A missing or unavailable GitHub API does not prevent verified local installs. Early builds without a matching release have local descriptions.
 
+## Owner setup for Windows and Linux
+
+Download one ZIP and both checksum files from the [owner kit release](https://github.com/aifadetri/flopaNX/releases/tag/owner-v1.0) into a separate directory. Use a trusted copy of `release.pem` as described above. Verify the signature with OpenSSL 3 or later before comparing the ZIP hash.
+
+```sh
+openssl pkeyutl -verify -pubin -inkey release.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+```
+
+On Linux run `sha256sum flopaNX-Owner-Linux.zip`. On Windows run `Get-FileHash .\flopaNX-Owner-Windows.zip -Algorithm SHA256` in PowerShell. Compare the full digest against the matching line in the verified SHA256SUMS. The detached signature covers the checksum list. The Windows executables do not carry an Authenticode signature.
+
 ## Owner setup in 0.15
 
 Download the [0.15 assets](https://github.com/aifadetri/flopaNX/releases/tag/v0.15) to their own directory. Verify SHA256SUMS.sig with the trusted public key and OpenSSL 3 as above. The checksum list covers flopaNX-Owner-Mac.zip. If you only downloaded the Mac kit and both checksum files, verify the signature first, then run `grep '  flopaNX-Owner-Mac.zip$' SHA256SUMS | shasum -a 256 -c -`. Confirm that the ZIP shows OK.

@@ -163,7 +163,7 @@ These are ARM64 simulation screenshots. Use the IP and fingerprints on your own 
 
 Open **+ → Terminal → Admin** to see the host account status. After enrollment, **Check sudo** verifies the password and **Change password** opens the Ubuntu password prompt in a separate terminal. Input stays hidden. Your original shell remains open.
 
-**First use on a stock card requires one visit to a Mac.** The OTA runs as the desktop user and cannot grant itself administrator access. The optional [Mac owner utility](https://github.com/aifadetri/flopaNX/releases/download/v0.15/flopaNX-Owner-Mac.zip) sets a password of your choice and enrolls `flopa` in the sudo group at the next boot. It preserves the image, apps and user files. Automatic login stays on. Follow the [setup and safety guide](owner/) before enabling it. An OTA rollback leaves the account settings intact.
+**First setup needs a computer and a microSD reader.** Use the [Windows, Linux or macOS owner kit](owner/) even if your panel still mentions only macOS. The utility sets the first password and enrolls `flopa` in the sudo group on the next boot. Automatic login stays on. Switching panel versions leaves the account settings intact.
 
 | First use | Enrolled account |
 |:---:|:---:|

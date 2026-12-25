@@ -64,6 +64,8 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 Browse [FlopaStore](https://aifadetri.github.io/FlopaStore/), send a script with [flopaDrop](GUIDE.md#flopadrop), or connect from a laptop with [SSH and SFTP](GUIDE.md#ssh-and-sftp). The [Wi-Fi Monitor](GUIDE.md#wi-fi-monitor) in 0.17 shows link statistics and receive activity on standard installations.
 
+Need sudo in Terminal? [Set up the owner account on Windows, Linux or macOS](owner/). This optional step only applies to a stock locked account.
+
 ## Switch versions
 
 1. Save your work and connect to Wi-Fi. Switching versions closes terminal, desktop and SSH sessions.
