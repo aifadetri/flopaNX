@@ -1,0 +1,220 @@
+"""First-launch wizard for the local LCD. No remote text entry or clipboard."""
+import os
+import subprocess
+import threading
+import time
+import nxdevice as device
+import nxexpand as storage
+
+
+class Setup:
+    def __init__(self):
+        self.secret = self.value = self.message = ''
+        self.shift = self.symbols = False
+        self.screen = 'choose'
+        self.cursor = 2
+        self.result = None
+        self.next = 0
+        self.options = [False, False]
+        self.card = None
+
+    def open(self, automatic=False):
+        self.__init__()
+        previous = device.previous()
+        if automatic and previous == ['done']:
+            return False
+        try:
+            self.card = storage.inspect_card()
+            _, size, total = self.card
+            used = os.statvfs('/')
+            self.size = '%.1f GiB' % (size/2097152)
+            self.target = '%.1f GiB' % (total/2097152)
+            self.admin = device.enrolled()
+            retry = (size == total and (storage.STATUS.exists() or
+                     used.f_blocks * used.f_frsize < total*512*.93))
+            self.available = [not self.admin, (size == storage.FACTORY and size < total) or retry]
+            self.options = self.available[:]
+            if len(previous) == 4 and previous[0] == 'pending':
+                if previous[1] == device.boot_id():
+                    self.screen = 'staged'
+                else:
+                    failed = []
+                    if previous[2] == '1' and not self.admin:
+                        failed.append('sudo')
+                    if previous[3] == '1' and (size < total or retry):
+                        failed.append('storage')
+                    if failed:
+                        self.screen = 'error'
+                        self.message = 'Check '+ ' and '.join(failed) +'. Reopen Setup to retry.'
+                    else:
+                        self.screen = 'done'
+            elif not any(self.available):
+                if automatic:
+                    return False
+                self.screen = 'done'
+        except (OSError, ValueError, KeyError) as err:
+            self.screen = 'error'
+            self.message = str(err) if isinstance(err, ValueError) else 'Cannot verify the flopaNX microSD.'
+            if automatic and not previous:
+                return False
+        return True
+
+    def save(self, secret):
+        try:
+            device.stage(secret, self.options[1], self.card)
+            try:
+                device.mark('pending %s %d %d' % (device.boot_id(), *self.options))
+            except OSError:
+                pass
+            self.result = ('staged', '')
+        except ValueError as exc:
+            self.result = ('error', str(exc))
+        except (OSError, subprocess.SubprocessError) as exc:
+            self.result = ('error', 'Check FLOPAOS and reboot. Code '+str(getattr(exc,'errno',None) or 'IO'))
+
+    def poll(self):
+        if self.screen != 'saving' or time.monotonic() < self.next:
+            return False
+        self.next = time.monotonic()+.12
+        if self.result:
+            self.screen, self.message = self.result
+        return True
+
+    def action(self, key):
+        if self.screen == 'saving':
+            return
+        back = key in ('close','back','menu','esc','cancel')
+        if self.screen in ('staged','error','done'):
+            if self.screen == 'staged' and key in ('reboot','ok'):
+                subprocess.Popen(['/usr/bin/systemctl','reboot'])
+                return
+            if back or key == 'ok':
+                if self.screen != 'staged':
+                    try:
+                        device.mark('done')
+                    except OSError:
+                        pass
+                return 'exit'
+            return
+        if back:
+            self.value = self.secret = self.message = ''
+            if self.screen != 'choose':
+                self.screen = 'choose'
+                return
+            try:
+                device.mark('done')
+            except OSError:
+                pass
+            return 'exit'
+        if self.screen == 'choose':
+            if key in ('up','down'):
+                self.cursor = (self.cursor + (1 if key == 'down' else -1)) % 3
+            if key == 'ok':
+                key = ('owner','grow','next')[self.cursor]
+            if key in ('owner','grow'):
+                i = int(key == 'grow')
+                self.cursor = i
+                if self.available[i]:
+                    self.options[i] = not self.options[i]
+                self.message = ''
+            if key == 'next':
+                self.cursor = 2
+                if not any(self.options):
+                    self.message = 'Select at least one action or press B to skip.'
+                else:
+                    self.screen = 'password' if self.options[0] else 'confirm'
+                    self.shift = self.symbols = False
+                    self.message = ''
+            return
+        if self.screen in ('password','repeat'):
+            if key.startswith('char') and len(self.value) < 64:
+                self.value += key[4:]
+                self.message = ''
+            elif key == 'shift':
+                self.shift = not self.shift
+            elif key == 'symbols':
+                self.symbols = not self.symbols
+            elif key == 'erase':
+                self.value = self.value[:-1]
+            elif key in ('join','ok'):
+                if not device.password_ok(self.value):
+                    self.message = 'Use 12 to 64 characters. No spaces at either end.'
+                    return
+                if self.screen == 'password':
+                    self.secret = self.value
+                    self.screen = 'repeat'
+                elif self.secret != self.value:
+                    self.message = 'Passwords differ. Repeat the first password.'
+                    self.value = ''
+                    return
+                else:
+                    self.screen = 'confirm'
+                self.shift = self.symbols = False
+                self.value = self.message = ''
+            return
+        if self.screen == 'confirm' and key in ('apply','run'):
+            self.screen = 'saving'
+            worker = threading.Thread(target=self.save, args=(self.secret,))
+            self.secret = ''
+            worker.start()
+
+    def draw(self, g):
+        if self.screen in ('password','repeat'):
+            g['passkeys'](self)
+            return
+        px, block, hit, btn = (g[k] for k in ('px','block','hit','btn'))
+        amber, paper, ink, muted = (g[k] for k in ('orange','paper','ink','mute'))
+        skin = g['skin']
+        block(0,0,1280,82,amber)
+        px(38,40,'flopaNX    /    DEVICE SETUP',49,ink)
+        px(986,40,'0.18',39,ink,96,True)
+        skin.battery(g['ctx'],g['battery'](),fg=ink)
+        if self.screen == 'choose':
+            px(46,145,'Make this Switch yours',61,paper)
+            px(46,201,'Tap a row to change it. You can return with + then R.',36,muted)
+            for i,(name,detail) in enumerate((
+                    ('Sudo password', 'Keep current password' if self.admin else 'Create a password for flopa'),
+                    ('Expand Linux storage', self.size+'  >  '+self.target if self.available[1] else self.size+'  /  No expansion'))):
+                y = 245+i*115
+                block(44,y,1192,100,amber if i == self.cursor else skin.brown,14)
+                block(48,y+4,1184,92,skin.brown,12)
+                px(76,y+49,name,45,paper,470)
+                px(548,y+49,detail,36,muted,498)
+                on = self.options[i]
+                block(1070,y+19,134,62,amber if on else ink,10)
+                px(1137,y+49,('ON' if on else 'OFF') if self.available[i] else 'SET',
+                   37,ink if on else muted,123,True)
+                hit(('owner','grow')[i],44,y,1192,100)
+            block(48,495,1184,15,skin.brown)
+            block(48,495,max(8,1184*self.card[1]/self.card[2]),15,amber)
+            px(48,552,self.message or 'Automatic login stays on. Your password is for sudo only.',35,muted)
+            btn('back','B   LATER',44,607,363,84,False,28)
+            btn('next','A   CONTINUE' if self.cursor==2 else 'CONTINUE',435,607,799,84,self.cursor==2,30)
+            return
+        grow = self.options[1]
+        actions = '  +  '.join(t for t,on in zip(('Set sudo password','Expand to '+getattr(self,'target','')),self.options) if on)
+        title,lines = {
+            'confirm':('Ready to apply?',(actions,
+                'Dedicated flopaNX card only. Back up your files first.' if grow else 'Your existing files and storage size stay unchanged.',
+                'This uses all unallocated space. Keep the charger connected.' if grow else 'Automatic login stays on. Keep this card private.',
+                'Save open work. Setup runs once at the next boot.')),
+            'saving':('Preparing setup',('Checking FLOPAOS and staging the boot update.','Keep the console powered on.')),
+            'staged':('Restart required',('Setup is queued on this microSD.','Restart into flopaNX to apply your choices.','Keep power connected until the menu appears.')),
+            'done':('Setup complete',('Sudo access enabled' if getattr(self,'admin',False) else 'Sudo setup skipped',
+                    'Linux partition   /   '+getattr(self,'size',''), 'Check sudo in Terminal > Admin.')),
+            'error':('Setup needs attention',(self.message,'Open + then R to try again.','Keep the card intact. Do not format it.'))
+        }[self.screen]
+        px(55,178,title,69,amber,1175)
+        for i,line in enumerate(lines):
+            px(58,282+i*75,line,42 if i==0 else 37,paper if i==0 else muted,1170)
+        if self.screen == 'saving':
+            block(56,590,1160,16,skin.brown)
+            block(56+int(time.monotonic()*380)%948,590,210,16,amber)
+        elif self.screen == 'confirm':
+            btn('back','B   BACK',46,605,371,86)
+            btn('apply','X   APPLY ON NEXT BOOT',449,605,783,86,True,28)
+        elif self.screen == 'staged':
+            btn('back','B   LATER',46,605,371,86)
+            btn('reboot','A   RESTART NOW',449,605,783,86,True,28)
+        else:
+            btn('back','A   CLOSE',46,605,1186,86,True,28)

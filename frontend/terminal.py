@@ -146,9 +146,9 @@ def account(message=''):
                         'Enter your password only at the Linux prompt. Input stays hidden.'))
     else:
         status.set_text('flopa   /   Owner setup required\n'
-                        'Power off. Connect the FLOPAOS card to a Mac.\n'
-                        'Run Setup.command from flopaNX-Owner-Mac.zip in release v0.15.\n'
-                        'Boot the Switch again, then return here to check sudo.')
+                        'Close Terminal. Open + and press R for Device setup.\n'
+                        'Choose Sudo password, then apply and restart into flopaNX.\n'
+                        'Return here to check sudo after the restart.')
 def end_task(term,message):
     global prompt
     if prompt is not term:return

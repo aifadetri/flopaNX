@@ -4,7 +4,7 @@
 
 **Run Flipper One’s FlipCTL interface on a Nintendo Switch**
 
-[Install on a new card](image/) · [Update to 0.17](#switch-versions) · [User guide](GUIDE.md) · [Report a result](https://github.com/aifadetri/flopaNX/issues/new?template=hardware.yml)
+[Install on a new card](image/) · [Update to 0.18](#switch-versions) · [User guide](GUIDE.md) · [Report a result](https://github.com/aifadetri/flopaNX/issues/new?template=hardware.yml)
 
 <img src="media/hero.png" width="100%" alt="flopaNX with the orange Wi-Fi Scanner dolphin on a yellow Switch Lite">
 
@@ -41,14 +41,14 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 | Starting point | Next step |
 |---|---|
-| **New microSD** | [Download the builder for macOS, Windows or Linux](image/). Build the **0.7** image, flash it, then update to **0.17** over Wi-Fi. |
+| **New microSD** | [Download the builder for macOS, Windows or Linux](image/). Build the **0.7** image, flash it, then update to **0.18** over Wi-Fi. |
 | **Already on 0.7 or later** | [Update on the console](#switch-versions). Keep your existing card. |
 | **Still on 0.6** | [Install the 0.7 launcher once](https://github.com/aifadetri/flopaNX/releases/tag/v0.7), then use Updates. |
 
 > [!WARNING]
 > Use a **separate 16 GB or larger microSD**. Writing the image erases every partition on the target, including emuMMC. Back up the card and double-check the target before flashing.
 
-**Why two versions?** The card builder creates the Linux system with panel **0.7**. The [0.17 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.17) updates the panel. Only the finished `.img` goes into your flashing tool.
+**Why two versions?** The card builder creates the Linux system with panel **0.7**. The [0.18 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.18) updates the panel and offers optional device setup. Only the finished `.img` goes into your flashing tool.
 
 ## What to try first
 
@@ -64,12 +64,20 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 Browse [FlopaStore](https://aifadetri.github.io/FlopaStore/), send a script with [flopaDrop](GUIDE.md#flopadrop), or connect from a laptop with [SSH and SFTP](GUIDE.md#ssh-and-sftp). The [Wi-Fi Monitor](GUIDE.md#wi-fi-monitor) in 0.17 shows link statistics and receive activity on standard installations.
 
-Need sudo in Terminal? [Set up the owner account on Windows, Linux or macOS](owner/). This optional step only applies to a stock locked account.
+### New in 0.18 · Device setup
+
+Set a sudo password on the Switch and expand Linux to use the remaining space on a dedicated flopaNX microSD. Choose either option or both. The wizard opens on first launch after updating. To return, press **+**, then **R**.
+
+| Choose what to change | After restarting into flopaNX |
+|:---:|:---:|
+| ![Setup on a virtual SD card](media/device-setup18.png) | ![Verified sudo access and expanded Linux partition](media/device-ready18.png) |
+
+**Experimental on hardware.** These screenshots show an ARM64 VM with a 128 GiB virtual card. Back up your files, plug in power and [read the requirements](GUIDE.md#device-setup) before confirming. **B** skips setup. A panel rollback preserves the new storage size and account settings.
 
 ## Switch versions
 
 1. Save your work and connect to Wi-Fi. Switching versions closes terminal, desktop and SSH sessions.
-2. Press **+ → Updates**, then **Y** to refresh. Choose **0.17** for the current panel.
+2. Press **+ → Updates**, then **Y** to refresh. Choose **0.18** for the current panel.
 3. Press **A** to review and **A** again to install. Leave Wi-Fi connected for the first FlipCTL 24 download.
 
 To roll back, choose an earlier version in the same menu. [Update guide](GUIDE.md#switch-versions) · [Version history](VERSIONS.md) · [Verify downloads](VERIFY.md)

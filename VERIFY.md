@@ -84,3 +84,13 @@ sha256sum -c SHA256SUMS
 ```
 
 The signed 0.17 panel adds the monitor screen and terminal integration. The catalog retains all 22 earlier entries. The embedded third-party packages and notices are unchanged from 0.16. No kernel module, owner helper, access point configuration or privileged installation script is distributed with this release.
+
+## Device setup in 0.18
+
+The regular signed panel contains the [wizard](pixels/setup_view.py), [staging code](owner/device.py), existing [owner job](owner/setup.py) and [expansion job](owner/expand.py). The OTA catalog and the public package contain no password. The wizard runs as the local desktop user. It requests a normal UDisks mount of the boot partition belonging to the current SD root. It checks the stock initramfs digest and refuses a pending update. Closing the wizard before confirmation does not stage a job.
+
+Once confirmed, the panel generates a private Switchroot update at `switchroot/ubuntu-noble/update.tar.gz` on FLOPAOS. If you request sudo, this file contains a salted password hash. Keep the card and the update private and close remote sessions before typing. Treat every application running under the auto-login account as trusted. Physical access to the boot card allows system changes.
+
+Switchroot extracts the local update at boot. The owner service enrolls only the stock locked account. The separate storage service checks the running SD root, MBR, partition starts, FAT label and ext4 identity before extending the last partition via libfdisk. It retains a root-only copy of the previous sector zero at `/var/lib/flopanx-mbr.before`. This is diagnostic information. Restoring an old partition table over a grown filesystem can destroy data. Keep an independent backup.
+
+The service updates the kernel size with resizepart, runs resize2fs and compares the ext4 block count with the target. Each job removes its service files on completion. The first-boot process does not install a permanent privileged daemon. To run the card-free regression suite use `python3 -B -m unittest discover -s tests` from the repository root.

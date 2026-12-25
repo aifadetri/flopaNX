@@ -126,7 +126,8 @@ areas=[('esc', 0.3411, 0.6301, 0.053, 0.053), ('view', 0.3987, 0.6301, 0.053, 0.
 # @pixels
 import cairo, math, skin, filemanager, pyapps, display
 external=display.Display()
-import sshpanel, monitor
+import sshpanel, monitor, setup_view
+wizard=setup_view.Setup()
 radio_panel=monitor.Monitor()
 term_monitor=False
 term_authorize=False
@@ -143,7 +144,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.17')
+version_label=os.environ.get('NX_VERSION','0.18')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -266,6 +267,10 @@ def controls():
     block(810,12,249,53,orange,10)
     px(935,38,'HOME  /  Settings',31,ink,224,True)
     hit('home',803,1,263,74)
+    if not (more and drop_status):
+        block(24,527,384,68,ink,12)
+        px(216,561,'R   /   Device setup',38,orange,350,True)
+        hit('setup',24,527,384,68)
     if more and drop_status:
         block(12,512,439,77,ink,12)
         px(231,551,drop_status,32,orange,415,True)
@@ -385,26 +390,33 @@ def cartridge(j,item,selected):
                 block(xx if dx>0 else xx-26,yy,34,8,paper)
                 block(xx,yy if dy>0 else yy-26,8,34,paper)
 
-def passkeys():
-    top('JOIN   /   '+ssid)
+def passkeys(owner=None):
+    value=owner.value if owner else password
+    upper=owner.shift if owner else shift
+    special=owner.symbols if owner else symbols
+    if owner:top('SUDO   /   '+('New password' if owner.screen=='password' else 'Repeat password'))
+    else:top('JOIN   /   '+ssid)
     box(36,103,986,80,slate)
-    masked=password if visible else '•'*len(password)
-    text(58,143,(masked[-40:] or 'Password'),30,paper if password else mute,935)
-    btn('show','HIDE' if visible else 'SHOW',1036,103,208,80)
-    text(40,219,note or 'Tap the keys below to enter your Wi-Fi password.',23,mute,1070,False,False)
-    text(1186,219,str(len(password)),22,orange,92,True)
+    masked=value if not owner and visible else '*'*len(value)
+    text(58,143,(masked[-40:] or 'Password'),30,paper if value else mute,935)
+    if owner:text(1140,144,'HIDDEN',26,orange,210,True)
+    else:btn('show','HIDE' if visible else 'SHOW',1036,103,208,80)
+    hint=(owner.message or 'Tap the keys below. Use 12 to 64 characters.') if owner else (note or 'Tap the keys below to enter your Wi-Fi password.')
+    text(40,219,hint,23,mute,1070,False,False)
+    text(1186,219,str(len(value)),22,orange,92,True)
     layout=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm,.']
-    if symbols:layout=['!@#$%^&*()','-_=+[]{}<>',';:/?'+chr(92)+'|~'+chr(96)+chr(34)+chr(39),',.12345678']
+    if special:layout=['!@#$%^&*()','-_=+[]{}<>',';:/?'+chr(92)+'|~'+chr(96)+chr(34)+chr(39),',.12345678']
     for j,line in enumerate(layout):
-        for i,k in enumerate(line.upper() if shift else line):
+        for i,k in enumerate(line.upper() if upper else line):
             btn('char'+k,k,36+122*i+(10-len(line))*61,252+89*j,110,79,False,34)
-    for k,t,x,w,on in [('cancel','BACK',36,151,False),('shift','SHIFT',199,165,shift),('symbols','ABC' if symbols else '#+=',376,145,symbols),('char ','SPACE',533,218,False),('erase','DELETE',763,196,False),('join','CONNECT',971,273,True)]:
+    for k,t,x,w,on in [('cancel','BACK',36,151,False),('shift','SHIFT',199,165,upper),('symbols','ABC' if special else '#+=',376,145,special),('char ','SPACE',533,218,False),('erase','DELETE',763,196,False),('join','NEXT' if owner else 'CONNECT',971,273,True)]:
         btn(k,t,x,612,w,84,on,24)
 def refresh_layer():
     targets.clear()
     color(ink)
     ctx.paint()
-    if page=='monitor':radio_panel.draw(ctx,footer,battery())
+    if page=='setup':wizard.draw(globals())
+    elif page=='monitor':radio_panel.draw(ctx,footer,battery())
     elif page=='ssh':ssh.draw(ctx,footer)
     elif page=='files':files.draw(ctx,hit,footer)
     elif page=='display':external.draw(ctx,hit,footer)
@@ -781,8 +793,20 @@ def event(k,d):
     if not k:return
     last_action=now()
     global cursor,more,chosen,busy,request_id,files_return,drop_status
-    global term_monitor, term_authorize
+    global term_monitor, term_authorize,home_locked
+    if page=='setup':
+        if d:
+            if wizard.action(k)=='exit':
+                page='menu'
+                home_locked=False
+            dirty=True
+        return
     if d and not on_desk and not term_visible and not aquarium:
+        if page=='menu' and k in ('setup','edit'):
+            wizard.open()
+            page='setup'
+            home_locked=dirty=True
+            return
         if page=='monitor':
             result=radio_panel.action(k)
             dirty=True
@@ -1148,6 +1172,7 @@ ev=C.create_string_buffer(64)
 nextscan=0
 prev=-1
 was_ready=False
+setup_due=True
 next_battery=0
 pointer=None
 while True:
@@ -1229,6 +1254,12 @@ while True:
         startup=aquarium=False
         last_action=now()
         dirty=True
+    if setup_due and not startup and ready and page=='live' and not (on_desk or term_visible or home_active or aquarium or held):
+        setup_due=False
+        if wizard.open(automatic=True):
+            page='setup'
+            home_locked=dirty=True
+    if page=='setup' and wizard.poll():dirty=True
     if not aquarium and ambient and ready and page=='live' and not held and now()-last_action>(30,60,180)[prefs['idle']]:
         if at_home():enter_ocean()
         else:last_action=now()

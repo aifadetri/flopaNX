@@ -6,6 +6,7 @@ These are versions of the handheld interface. The [microSD builder](image/) star
 
 | Version | Interface |
 |---|---|
+| 0.18 | [Device setup](GUIDE.md#device-setup) for a local sudo password and microSD expansion |
 | 0.17 | Wi-Fi Monitor, live receive graph and optional owner controls |
 | 0.16 | SSH and SFTP on trusted Wi-Fi with local approval, FlopaStore 0.3.0 |
 | 0.15 | Admin view in Terminal and optional owner setup for password-protected sudo |
@@ -37,6 +38,8 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 | ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
 
 ## Test notes
+
+**0.18** · Tested on disposable ARM64 snapshots of 0.7 with an emulated SD controller, a test kernel and a virtual display. The installed launcher accepted 0.18 with 0.17 selected as the previous version. The wizard staged a local update. A test initramfs reproduced the Switchroot extraction step, then systemd applied both jobs. The 128 GiB card retained the boot partition and a sample file. The new sudo password worked. A separate 16 GiB test retained a previously configured sudo password after growing Linux. The real Hekate boot path and a physical Switch still need testing.
 
 **0.17** · A physical Switch Lite downloaded and verified the signed update and booted 0.17 with FlipCTL 24 after a manual reboot. A remote attempt to close 0.16 had left the panel unresponsive. Use **+ → Updates** on the console. [Full test notes](https://github.com/aifadetri/flopaNX/releases/tag/v0.17)
 

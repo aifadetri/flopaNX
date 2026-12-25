@@ -1,6 +1,6 @@
 # Owner setup for flopaNX
 
-This optional utility enables password-protected sudo for the local Ubuntu account `flopa` on a stock flopaNX card. The normal OTA updates the terminal only. Skip this step if you already have sudo access or want to keep the default locked account.
+This optional utility enables password-protected sudo for the local Ubuntu account `flopa` on a stock flopaNX card. On **0.18**, use [Device setup](../GUIDE.md#device-setup) on the console or use the offline kits below. Skip this step if you already have sudo access or want to keep the default locked account.
 
 ## Choose your computer
 

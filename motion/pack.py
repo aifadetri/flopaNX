@@ -33,6 +33,11 @@ def sources(resources):
     assets=here.parent/'pixels'
     bundle={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(assets.iterdir())
             if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','monitor.py','home.py','systeminfo.py','homeview.py','filemanager.py')}
+    setup=here.parent/'owner'
+    for name,src in [('nxexpand.py',setup/'expand.py'),('nxdevice.py',setup/'device.py'),
+                     ('nxkit.py',setup/'setup.py'),('setup_view.py',assets/'setup_view.py')]:
+        compile(src.read_bytes(),name,'exec')
+        bundle[name]=base64.b64encode(src.read_bytes()).decode()
     bundle['feed.py']=base64.b64encode((here.parent/'updater/feed.py').read_bytes()).decode()
     bundle['usbview.py']=base64.b64encode((here/'usbview.py').read_bytes()).decode()
     # Reuse the MIT QR encoder from the digest-checked flopaDrop runtime.
