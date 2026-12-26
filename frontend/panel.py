@@ -144,7 +144,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.18.3')
+version_label=os.environ.get('NX_VERSION','0.18.4')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -267,7 +267,7 @@ def controls():
     block(810,12,249,53,orange,10)
     px(935,38,'HOME  /  Settings',31,ink,224,True)
     hit('home',803,1,263,74)
-    if not (more and drop_status):
+    if wizard.show_shortcut and not (more and drop_status):
         block(24,527,384,68,ink,12)
         px(216,561,'R   /   Device setup',38,orange,350,True)
         hit('setup',24,527,384,68)

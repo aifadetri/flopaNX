@@ -1,11 +1,13 @@
 """Card-free regression tests. No real mount, partition write or credential change."""
 import importlib.util
 import io
+import os
 from pathlib import Path
 import struct
 import sys
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -115,6 +117,7 @@ class Provision(unittest.TestCase):
                 patch.object(device,'enrolled',return_value=False):
             ui = wizard()
             self.assertTrue(ui.open(True))
+            self.assertTrue(ui.show_shortcut)
             ui.action('ok')
             for ch in 'valid-long-password':
                 ui.action('char'+ch)
@@ -126,13 +129,46 @@ class Provision(unittest.TestCase):
             ui.action('back')
             self.assertFalse(ui.value or ui.secret)
             self.assertEqual(ui.action('back'),'exit')
+            self.assertFalse(ui.show_shortcut)
             self.assertFalse(ui.open(True))
+            self.assertFalse(ui.show_shortcut)
             self.assertTrue(ui.open())
+            self.assertFalse(ui.show_shortcut)
             ui.action('owner')
             ui.action('next')
             self.assertEqual(ui.screen,'confirm')
             ui.action('ok')
             self.assertEqual(ui.screen,'confirm')
+
+    def test_completed_card_without_marker_keeps_manual_access(self):
+        size = 32000000
+        with patch.object(device,'previous',return_value=[]), \
+             patch.object(device,'enrolled',return_value=True), \
+             patch.object(expand,'inspect_card',return_value=(Path('card'),size,size)), \
+             patch.object(os,'statvfs',return_value=SimpleNamespace(f_blocks=size//8,f_frsize=4096)), \
+             patch.object(device,'mark') as mark:
+            ui = wizard()
+            self.assertFalse(ui.open(automatic=True))
+            self.assertFalse(ui.show_shortcut)
+            self.assertTrue(ui.open())
+            self.assertEqual(ui.screen,'done')
+            self.assertEqual(ui.action('ok'),'exit')
+            self.assertFalse(ui.show_shortcut)
+            mark.assert_called_once_with('done')
+
+    def test_shortcut_stays_until_pending_setup_finishes(self):
+        with patch.object(device,'previous',return_value=['pending','prev','1','0']), \
+             patch.object(device,'enrolled',return_value=True), \
+             patch.object(expand,'inspect_card',return_value=(Path('card'),expand.FACTORY,32000000)), \
+             patch.object(device,'boot_id',return_value='prev') as boot:
+            ui = wizard()
+            self.assertTrue(ui.open(True))
+            self.assertEqual(ui.screen,'staged')
+            self.assertTrue(ui.show_shortcut)
+            boot.return_value = 'next'
+            self.assertTrue(ui.open(True))
+            self.assertEqual(ui.screen,'done')
+            self.assertFalse(ui.show_shortcut)
 
     def test_skip_enrolled_user(self):
         with patch.object(device, 'previous',return_value=[]), patch.object(device,'enrolled',return_value=True), \
@@ -254,6 +290,7 @@ class Recovery(unittest.TestCase):
             ui = wizard()
             self.assertTrue(ui.open(True))
             self.assertEqual(ui.screen,'error')
+            self.assertTrue(ui.show_shortcut)
             self.assertEqual(ui.action('back'),'exit')
             self.assertTrue(mark.call_args.args[0].startswith('error '))
             with patch.object(device,'previous',return_value=mark.call_args.args[0].split()):

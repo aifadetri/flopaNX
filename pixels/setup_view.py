@@ -20,10 +20,14 @@ class Setup:
         self.gpt = False
         self.report = self.read_result = None
         self.gpt_page = 0
+        self.show_shortcut = True
 
     def open(self, automatic=False):
         self.__init__()
         previous = device.previous()
+        # The existing marker also records a deliberate skip. Keep R available
+        # in either case, without reading the microSD on every menu redraw.
+        self.show_shortcut = previous != ['done']
         if automatic and previous == ['done']:
             return False
         try:
@@ -40,6 +44,7 @@ class Setup:
             self.gpt = size == storage.FACTORY and size < total and device.gpt_candidate()
             if storage.LINK.is_symlink() and device.last_report().startswith('SD4  Restart'):
                 self.screen = 'resume'
+                self.show_shortcut = True
                 return True
             if len(previous) == 4 and previous[0] == 'pending':
                 if previous[1] == device.boot_id():
@@ -59,11 +64,14 @@ class Setup:
                     else:
                         self.screen = 'done'
             elif not any(self.available):
-                if automatic:
-                    return False
                 self.screen = 'done'
+                self.show_shortcut = False
+                return not automatic
+            if self.screen == 'done':
+                self.show_shortcut = False
         except (OSError, ValueError, KeyError) as err:
             self.screen = 'error'
+            self.show_shortcut = True
             self.message = str(err) if isinstance(err, ValueError) else 'Cannot verify the flopaNX microSD.'
             if automatic and not previous:
                 return False
@@ -111,6 +119,7 @@ class Setup:
         self.next = time.monotonic()+.12
         if self.result:
             self.screen, self.message = self.result
+            self.show_shortcut = True
         return True
 
     def action(self, key):
@@ -154,6 +163,7 @@ class Setup:
                 return
             try:
                 device.mark('done')
+                self.show_shortcut = False
             except OSError:
                 pass
             return 'exit'
@@ -275,7 +285,7 @@ class Setup:
         block(0,0,1280,82,amber)
         report = self.screen.startswith('gpt-')
         px(38,40,'flopaNX    /    '+('GPT REPORT' if report else 'DEVICE SETUP'),49,ink)
-        px(965,40,g.get('version_label','0.18.3'),36,ink,140,True)
+        px(965,40,g.get('version_label','0.18.4'),36,ink,140,True)
         skin.battery(g['ctx'],g['battery'](),fg=ink)
         if report:
             self.draw_report(g)
