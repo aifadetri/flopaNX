@@ -2,7 +2,7 @@
 
 [Back to flopaNX](../README.md) · [Already on 0.7 or later? Update on the console](../GUIDE.md#switch-versions) · [Checksums](#verification)
 
-Start with a first-generation Nintendo Switch that already boots Linux through Hekate. The builder creates the complete **0.7** disk image on your computer. After first boot, use Wi-Fi to install panel **0.18.2**.
+Start with a first-generation Nintendo Switch that already boots Linux through Hekate. The builder creates the complete **0.7** disk image on your computer. After first boot, use Wi-Fi to install panel **0.18.3**.
 
 > [!WARNING]
 > Use a separate **16 GB or larger microSD**. Flashing erases the entire target, including emuMMC. Back it up and keep your usual Switch card separate.
@@ -35,7 +35,7 @@ Choose the processor of the **computer** you are using. Intel and AMD PCs use x6
 
 1. Let the system initialize its local keys. Press **+**, tap **Wi-Fi** and join a trusted network.
 2. Open **+ → Updates**. On the original FlipCTL 862 you can also use **Settings → Update FlipperOS**. Press **Y** to refresh the list.
-3. Choose **0.18.2**. Press **A** to review and **A** again to install. Leave Wi-Fi connected while the new panel downloads FlipCTL 24 on its first launch.
+3. Choose **0.18.3**. Press **A** to review and **A** again to install. Leave Wi-Fi connected while the new panel downloads FlipCTL 24 on its first launch.
 4. Follow [Device setup](../GUIDE.md#device-setup) for optional sudo access and expansion. Back up first. Press **B** to skip.
 5. Open **+ → Catalog** or [try the included Python sample](../GUIDE.md#python). Shut down fully before removing the card.
 

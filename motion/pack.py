@@ -35,6 +35,7 @@ def sources(resources):
             if f.suffix in ('.webp','.ttf') or f.name in ('skin.py','monitor.py','home.py','systeminfo.py','homeview.py','filemanager.py')}
     setup=here.parent/'owner'
     for name,src in [('nxexpand.py',setup/'expand.py'),('nxdevice.py',setup/'device.py'),
+                     ('nxgpt.py',setup/'gpt_report.py'),
                      ('nxkit.py',setup/'setup.py'),('setup_view.py',assets/'setup_view.py')]:
         compile(src.read_bytes(),name,'exec')
         bundle[name]=base64.b64encode(src.read_bytes()).decode()

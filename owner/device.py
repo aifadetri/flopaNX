@@ -14,9 +14,10 @@ import tempfile
 import time
 
 if __package__:
-    from . import expand, setup as kit
+    from . import expand, setup as kit, gpt_report
 else:
     import nxexpand as expand
+    import nxgpt as gpt_report
     import nxkit as kit
 
 require = expand.require

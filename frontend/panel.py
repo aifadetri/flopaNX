@@ -144,7 +144,7 @@ files=filemanager.Files(wake)
 files_return='live'
 threading.Thread(target=wifi.serve, daemon=True).start()
 base=Path(__file__).parent
-version_label=os.environ.get('NX_VERSION','0.18.2')
+version_label=os.environ.get('NX_VERSION','0.18.3')
 pref=Path.home()/'.flopa-device'
 case=pref.exists()
 page='live'
@@ -394,7 +394,9 @@ def passkeys(owner=None):
     value=owner.value if owner else password
     upper=owner.shift if owner else shift
     special=owner.symbols if owner else symbols
-    if owner:top('SUDO   /   '+('New password' if owner.screen=='password' else 'Repeat password'))
+    report=owner and owner.screen=='gpt-pass'
+    if report:top('GPT   /   Sudo password')
+    elif owner:top('SUDO   /   '+('New password' if owner.screen=='password' else 'Repeat password'))
     else:top('JOIN   /   '+ssid)
     box(36,103,986,80,slate)
     masked=value if not owner and visible else '*'*len(value)
@@ -402,6 +404,7 @@ def passkeys(owner=None):
     if owner:text(1140,144,'HIDDEN',26,orange,210,True)
     else:btn('show','HIDE' if visible else 'SHOW',1036,103,208,80)
     hint=(owner.message or 'Tap the keys below. Use 12 to 64 characters.') if owner else (note or 'Tap the keys below to enter your Wi-Fi password.')
+    if report:hint=owner.message or 'Read SD metadata only. Enter your existing sudo password.'
     text(40,219,hint,23,mute,1070,False,False)
     text(1186,219,str(len(value)),22,orange,92,True)
     layout=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm,.']
@@ -410,7 +413,7 @@ def passkeys(owner=None):
         for i,k in enumerate(line.upper() if upper else line):
             btn('char'+k,k,36+122*i+(10-len(line))*61,252+89*j,110,79,False,34)
     for k,t,x,w,on in [('cancel','BACK',36,151,False),('shift','SHIFT',199,165,upper),('symbols','ABC' if special else '#+=',376,145,special),('char ','SPACE',533,218,False),('erase','DELETE',763,196,False),('join','NEXT' if owner else 'CONNECT',971,273,True)]:
-        btn(k,t,x,612,w,84,on,24)
+        btn(k,'READ' if report and k=='join' else t,x,612,w,84,on,24)
 def refresh_layer():
     targets.clear()
     color(ink)

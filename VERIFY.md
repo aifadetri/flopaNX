@@ -101,6 +101,12 @@ When the new partition table passes verification but the kernel still reports th
 
 The [radio controls](pixels/radios.py) use the local session's NetworkManager, BlueZ and rfkill permissions. No sudo password is needed to open diagnostics.
 
+## Read-only GPT report
+
+The [report reader](owner/gpt_report.py) checks the running root through sysfs and matches its parent SD block device against the device node. It uses two fixed-range reads through sudo and GNU dd, covering sectors 0–33 and the last 33 sectors. It never uses partition data to choose a read offset. No output file or shell is involved. The current password goes to sudo over stdin. The report does not save credentials or upload metadata.
+
+For conventional GPTs the reader verifies the header CRC, table CRC and sector bounds before displaying entries. It prefers the backup table for diagnosing a residual signature. It shows the partition type and omits the unique IDs and names. The [tests](tests/test_gpt_report.py) use synthetic sectors. The existing recovery gate still runs independently during any separately authorized expansion.
+
 ## Backup GPT recovery
 
 The 0.18.2 [wizard](pixels/setup_view.py) offers a separate confirmation after a GPT report. The report alone cannot authorize a disk write. The [one-shot worker](owner/expand.py) rechecks the running root, card geometry, stock sector zero digest, FAT label and ext4 identity. It requires a blank primary GPT area and validates the backup header and entry array against the [UEFI GPT format](https://uefi.org/sites/default/files/resources/UEFI_Spec_2_6_Errata_B.pdf#page=189). The supported layout has 512-byte sectors and 128 entries of 128 bytes each. Reads use fixed offsets and sizes.

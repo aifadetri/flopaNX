@@ -6,6 +6,7 @@ These are versions of the handheld interface. The [microSD builder](image/) star
 
 | Version | Interface |
 |---|---|
+| 0.18.3 | [Read-only GPT report](GUIDE.md#read-only-gpt-report) for SD1, with checksum results, entry types, LBA ranges and the first blocked entry |
 | 0.18.2 | [Backup GPT recovery](GUIDE.md#backup-gpt-recovery) with separate consent and verification before expansion |
 | 0.18.1 | [Device diagnostics](GUIDE.md#device-diagnostics-from-0181), microSD expansion recovery and Wi-Fi and Bluetooth controls |
 | 0.18 | [Device setup](GUIDE.md#device-setup) for a local sudo password and microSD expansion |
@@ -40,6 +41,8 @@ Each version includes the update shortcut in Settings. Earlier versions may lack
 | ![Offline version picker](media/updates.png) | ![Review before installing](media/confirm.png) |
 
 ## Test notes
+
+**0.18.3** · The ARM64 panel read a simulated 128 GiB card with an EFI System partition and a Microsoft basic data entry in its backup GPT. The first 34 and last 33 sectors were byte-identical after the check. Physical Switch testing is pending.
 
 **0.18.2** · On an ARM64 VM with a 128 GiB virtual card, an eligible backup GPT was saved and its signature cleared before growth. A shared layout and a damaged header were refused. Hardware testing is pending.
 

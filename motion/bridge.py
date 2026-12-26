@@ -55,7 +55,7 @@ def home_request(target):
     home_wait=now()+5
 
 def switch_task():
-    global home_target,page,aquarium,startup,dirty,more,cursor
+    global home_target,page,aquarium,startup,dirty,more,cursor,home_locked
     dest=home_target
     if not dest:return
     if home_locked or now()>home_wait:
@@ -83,6 +83,11 @@ def switch_task():
         if dest.startswith('Desktop '):home_request(dest)
     elif dest=='Terminal':term_command('show')
     elif dest=='wifi':listing_open('wifi')
+    elif dest=='gpt':
+        wizard.open()
+        page='setup'
+        home_locked=True
+        wizard.action('gpt-report')
     elif dest=='updates':event('ota',True)
     elif dest=='apps':
         keys.put(('appsw',True))
@@ -121,7 +126,8 @@ def home_tick():
                 dirty=True
                 if term_visible:term_command('focus')
                 elif not on_desk:unmanaged(True)
-        if 'task' in msg:home_request(msg['task'])
+        if msg.get('task')=='gpt' and page=='setup':event('gpt-report',True)
+        elif 'task' in msg:home_request(msg['task'])
     if home_plus is not None and now()-home_plus>=.60:
         home_plus=None
         home_send(open='monitor')

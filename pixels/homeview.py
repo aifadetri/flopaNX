@@ -255,7 +255,7 @@ class View:
             self.box(32,y+12,6,52,self.a if i%2==0 else EDGE,3)
             self.text(58,y+37,name,33,self.a if i%2==0 else MUTE,300)
             self.text(376,y+37,detail,31,PAPER,848)
-        self.foot([('A','Refresh','ok'),('B','Back','back')])
+        self.foot([('A','Refresh','ok'),('X','GPT report','x'),('B','Back','back')])
     def logs(self):
         h=self.h
         self.head('Panel log')

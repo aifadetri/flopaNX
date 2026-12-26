@@ -429,6 +429,7 @@ class Home:
             elif k in ('left','right','up','down'):self.pos=max(0,min(len(self.cards)-1,self.pos+direction))
         elif self.page=='diagnostics':
             if k=='ok':self.diagnose()
+            elif k=='x':self.close('gpt')
         elif self.page=='logs':
             if k in ('left','right','up','down'):self.pos=min(max(0,len(self.logs)-13),max(0,self.pos-direction*10))
         elif self.page=='monitor':

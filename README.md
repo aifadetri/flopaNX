@@ -4,7 +4,7 @@
 
 **Run Flipper One’s FlipCTL interface on a Nintendo Switch**
 
-[Install on a new card](image/) · [Update to 0.18.2](#switch-versions) · [User guide](GUIDE.md) · [Report a result](https://github.com/aifadetri/flopaNX/issues/new?template=hardware.yml)
+[Install on a new card](image/) · [Update to 0.18.3](#switch-versions) · [User guide](GUIDE.md) · [Report a result](https://github.com/aifadetri/flopaNX/issues/new?template=hardware.yml)
 
 <img src="media/hero.png" width="100%" alt="flopaNX with the orange Wi-Fi Scanner dolphin on a yellow Switch Lite">
 
@@ -41,14 +41,14 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 | Starting point | Next step |
 |---|---|
-| **New microSD** | [Download the builder for macOS, Windows or Linux](image/). Build the **0.7** image, flash it, then update to **0.18.2** over Wi-Fi. |
+| **New microSD** | [Download the builder for macOS, Windows or Linux](image/). Build the **0.7** image, flash it, then update to **0.18.3** over Wi-Fi. |
 | **Already on 0.7 or later** | [Update on the console](#switch-versions). Keep your existing card. |
 | **Still on 0.6** | [Install the 0.7 launcher once](https://github.com/aifadetri/flopaNX/releases/tag/v0.7), then use Updates. |
 
 > [!WARNING]
 > Use a **separate 16 GB or larger microSD**. Writing the image erases every partition on the target, including emuMMC. Back up the card and double-check the target before flashing.
 
-**Why two versions?** The card builder creates the Linux system with panel **0.7**. The [0.18.2 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.18.2) updates the panel and offers optional device setup. Only the finished `.img` goes into your flashing tool.
+**Why two versions?** The card builder creates the Linux system with panel **0.7**. The [0.18.3 release](https://github.com/aifadetri/flopaNX/releases/tag/v0.18.3) updates the panel and offers optional device setup. Only the finished `.img` goes into your flashing tool.
 
 ## What to try first
 
@@ -64,7 +64,15 @@ flopaNX runs the original **FlipCTL 24** executable on [Switchroot Linux](https:
 
 Browse [FlopaStore](https://aifadetri.github.io/FlopaStore/), send a script with [flopaDrop](GUIDE.md#flopadrop), or connect from a laptop with [SSH and SFTP](GUIDE.md#ssh-and-sftp). The [Wi-Fi Monitor](GUIDE.md#wi-fi-monitor) in 0.17 shows link statistics and receive activity on standard installations.
 
-### New in 0.18.2 · Backup GPT recovery
+### New in 0.18.3 · Read-only GPT report
+
+If Device setup stopped at **SD1 Shared or unknown GPT layout**, leave the card intact. On the first **+ → R** screen, tap **GPT report** or press **X**. Enter your existing sudo password on the Switch and tap **READ**. You can [share a photo of the result](GUIDE.md#read-only-gpt-report) without retrying expansion or rebooting.
+
+<img src="media/gpt-report183.png" alt="Read-only GPT report showing an example EFI System partition and a Microsoft data partition" width="640">
+
+<sub>Example from an ARM64 VM. The highlighted row explains why recovery stopped on this simulated card.</sub>
+
+### Backup GPT recovery in 0.18.2
 
 If Device setup reported **SD1 GPT signature detected**, the wizard can now check for a leftover backup GPT on a dedicated flopaNX card. [Read the recovery steps](GUIDE.md#backup-gpt-recovery) before confirming. Back up the entire card first. If another partition could still be in use, recovery stops.
 
@@ -93,7 +101,7 @@ Set a sudo password on the Switch and expand Linux to use the remaining space on
 ## Switch versions
 
 1. Save your work and connect to Wi-Fi. Switching versions closes terminal, desktop and SSH sessions.
-2. Press **+ → Updates**, then **Y** to refresh. Choose **0.18.2** for the current panel.
+2. Press **+ → Updates**, then **Y** to refresh. Choose **0.18.3** for the current panel.
 3. Press **A** to review and **A** again to install. Leave Wi-Fi connected for the first FlipCTL 24 download.
 
 To roll back, choose an earlier version in the same menu. [Update guide](GUIDE.md#switch-versions) · [Version history](VERSIONS.md) · [Verify downloads](VERIFY.md)
